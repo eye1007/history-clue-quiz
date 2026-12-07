@@ -72,6 +72,16 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .src{font-size:12.5px;color:var(--muted);margin-top:4px}
 .actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .auto{font-size:12.5px;color:var(--ok)}
+.kw{margin-top:8px;padding:8px 10px;background:#fffdf3;border:1px solid #e8dfc0;border-radius:9px}
+.kwh{font-size:12.5px;font-weight:700;color:#5b4a1e;margin-bottom:4px}
+.kwh em{font-style:normal;font-weight:400;color:var(--muted);margin-left:4px}
+.kwl{display:flex;flex-wrap:wrap;gap:4px}
+.kwl span{font-size:12.5px;line-height:1.35;background:#fff;border:1px solid #e8dfc0;border-radius:6px;padding:2px 7px;word-break:keep-all}
+details .kw{margin:2px 14px 8px}
+.linkbtn{background:none;border:0;padding:4px 6px;margin-left:4px;color:var(--accent);text-decoration:underline;font:inherit;cursor:pointer}
+.ask{margin-top:10px;padding:10px 12px;border:1px solid #efc0ba;background:var(--bad-bg);border-radius:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+.ask span{flex:1 1 100%}
+.btn.danger{background:var(--bad)}
 .empty{color:var(--muted);padding:26px 4px;text-align:center}
 .keys{font-size:12px;color:var(--muted);margin-top:10px}
 @media (hover:none){.keys{display:none}}
@@ -105,6 +115,39 @@ details>summary .cnt{margin-left:auto;font-size:12px;color:var(--muted);font-wei
 .pic{display:block;max-width:100%;max-height:440px;margin:6px auto 4px;border-radius:8px;border:1px solid #ddd;background:#fff}
 .pic.sm{max-height:150px;margin:4px 0}
 @media (max-width:560px){.pic{max-height:36vh}.pic.sm{max-height:120px}header{padding-left:14px;padding-right:14px}header h1{font-size:17px}header .sub{font-size:11.5px}.panel{padding:14px 14px;border-radius:14px}.clue{font-size:17px;line-height:1.8}.opts{grid-template-columns:1fr}.opt{padding:14px 12px;font-size:16.5px}.chip{padding:6px 12px;font-size:13.5px}.btn{padding:11px 18px;font-size:15px}.stat .nm{width:96px}.stat .v{width:70px}.lbl{min-width:0}.tl{margin-left:6px;padding-left:14px}.slot{padding:10px 12px}}
+/* 폰: 세로 공간 아끼기 (문제·보기·다음 버튼이 한 화면에 들어오게) */
+@media (max-width:560px){
+  header{padding:calc(6px + env(safe-area-inset-top)) 12px 6px}
+  header h1{font-size:15px}
+  header .sub{display:none}
+  main{padding:6px 8px calc(74px + env(safe-area-inset-bottom))}
+  .panel{padding:9px 12px;margin-bottom:7px;border-radius:12px}
+  details.setup{padding:0}
+  details.setup>summary{padding:7px 12px;font-size:13.5px;flex-wrap:nowrap;gap:6px}
+  details.setup>summary .sum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  details.setup .body{padding:0 12px 10px}
+  .meta{font-size:11.5px;margin-bottom:0;line-height:1.4}
+  .clue{font-size:16px;line-height:1.7;padding:3px 0}
+  .q{margin:2px 0 6px;font-size:12.5px}
+  .opts{gap:6px}
+  .opt{padding:10px 12px;font-size:15.5px}
+  .result{margin-top:7px;padding:7px 11px;font-size:14px}
+  .big{font-size:16.5px;margin:0 0 1px}
+  .path{font-size:13px}.note{font-size:13px;margin-top:2px}
+  .actions{margin-top:7px}
+  .btn{padding:8px 16px;font-size:14.5px}
+  .pic{max-height:30vh;margin:2px auto}
+  .target{font-size:16px;padding:8px 12px;margin:3px 0 7px}
+  .ev{padding:3px 0;font-size:14.5px}.ev:before{top:10px}
+  .slot{padding:7px 10px;margin:2px 0;font-size:14px}
+  .tabbar .in{height:54px}
+  .tabbar button{font-size:10.5px;gap:1px;padding:4px 0}
+  .tabbar button svg{width:20px;height:20px}
+  .tabbar .fab{width:48px;height:48px;margin-top:-16px;border-width:4px}
+  .tabbar .fab svg{width:22px;height:22px}
+  .result,.actions{scroll-margin-bottom:68px}
+  .kw{margin-top:6px;padding:6px 8px}.kwl{gap:3px}.kwl span{font-size:12px;padding:1px 6px}
+}
 </style>
 </head>
 <body>
@@ -1952,7 +1995,7 @@ window.CARDS_72 = [
 ["72-45","I","대한민국 · 유신 헌법 국민 투표","당시 헌법의 유지 여부를 묻는 ⟦국민 투표⟧(내 한표 바로 찍어 박대통령 신임하자). 3개월 뒤 이 헌법을 부정·반대하는 주장이나 보도를 일체 금지하고 위반자는 영장 없이 체포한다는 ⟦긴급 조치 제9호⟧.","1975 유신 체제.","박정희 정부"],
 ["72-45","I","대한민국 · 통일 주체 국민 회의","⟦통일 주체 국민 회의⟧ 대의원 명단을 점검하는 공무원.","유신 헌법(정답 ⑤).","박정희 정부"],
 ["72-45","I","대한민국 · 남북 기본 합의서","⟦남북 기본 합의서⟧ 채택 소식을 보도하는 기자.","1991.","노태우 정부"],
-["72-45","I","대한민국 · 개성 공단","⟦개성 공단⟧ 착공식에 참석하는 기업인.","2003.","김대중 정부"],
+["72-45","I","대한민국 · 개성 공단","⟦개성 공단⟧ 착공식에 참석하는 기업인.","2003.6 착공 — 노무현 정부(합의는 김대중 정부 2000).","노무현 정부"],
 ["72-46","I","대한민국 · 6월 민주 항쟁","호헌 철폐가 무슨 뜻인지 잘 몰랐어요. 다만 1980년 5월의 경험과 ⟦전두환⟧이라는 인물을 통해… / ⟦민주 헌법 쟁취 국민 운동 본부⟧가 지정했던 ⟦국민 평화 대행진⟧ 구호가 ‘⟦동장에서 대통령까지 내 손으로⟧’.","1987.","전두환 정부"],
 ["72-46","I","대한민국 · 6월 민주 항쟁(직선제)","⟦5년 단임의 대통령 직선제⟧ 개헌을 이끌어냈다.","6·29 선언(정답 ②).","전두환 정부"],
 ["72-46","I","대한민국 · 6·3 시위","굴욕적인 ⟦한일 국교 정상화⟧에 반대하였다.","1964.","박정희 정부"],
@@ -2177,6 +2220,148 @@ window.LABELS = [
 {"l":"박근혜 정부","key":2013,"type":"king"},
 {"l":"문재인 정부","key":2017,"type":"king"}
 ];
+
+// 정답 라벨(왕·정부·시기)별 핵심 키워드. 정답 해설 아래에 함께 보여 준다.
+// [기간, "키워드 · 키워드 · ..."]  — Claude가 일반 지식으로 작성(교재 대조 안 함)
+window.LABEL_NOTES = {
+"구석기 시대": ["약 70만 년 전~", "뗀석기(주먹도끼·찍개·슴베찌르개) · 동굴·막집 · 이동 생활 · 무리 사회(평등) · 연천 전곡리 · 공주 석장리 · 단양 수양개"],
+"신석기 시대": ["기원전 8000년경~", "간석기 · 빗살무늬 토기 · 농경 시작(조·피) · 가락바퀴·뼈바늘(옷) · 움집·정착 · 애니미즘·토테미즘 · 서울 암사동 · 양양 오산리 · 부산 동삼동"],
+"청동기 시대": ["기원전 2000~1500년경~", "비파형 동검 · 고인돌 · 민무늬 토기(미송리식) · 반달 돌칼 · 벼농사 시작 · 사유 재산·계급 발생 · 군장 · 부여 송국리 · 여주 흔암리"],
+"고조선": ["~기원전 108", "단군왕검(제정일치) · 8조법(살인·상해·절도) · 비파형 동검·탁자식 고인돌 분포 · 위만 집권(기원전 194) · 중계 무역 · 한 무제 침입·왕검성 함락(기원전 108) · 한 군현"],
+"철기 시대": ["기원전 5세기경~", "세형동검·거푸집(독자적 청동기) · 명도전·반량전·오수전(중국과 교류) · 창원 다호리 붓 · 널무덤·독무덤 · 여러 나라 성장"],
+"부여": ["~494", "쑹화강 유역 · 5부족 연맹 · 사출도(마가·우가·저가·구가) · 영고(12월) · 1책 12법 · 순장 · 우제점법 · 형사취수제"],
+"부여·고구려": ["부여 계통 공통", "5부족 연맹 · 가(加) 세력 · 1책 12법 · 형사취수제 · 고구려 건국 세력이 부여 출신(주몽)"],
+"옥저": ["함경도 동해안", "읍군·삼로(군장) · 민며느리제(예부제) · 가족 공동 무덤(골장제) · 해산물·소금 풍부 · 고구려에 공물"],
+"동예": ["강원 동해안", "읍군·삼로 · 무천(10월) · 책화 · 족외혼 · 단궁·과하마·반어피 · 철(凸)자·여(呂)자형 집터"],
+"삼한": ["한강 이남", "마한·진한·변한 · 신지·읍차(군장) · 천군·소도(제정 분리) · 5월 수릿날·10월 계절제 · 벼농사·저수지(김제 벽골제·제천 의림지) · 변한 철 수출(낙랑·왜) · 목지국"],
+"고구려 고국천왕": ["179~197", "진대법(을파소 건의) · 5부 행정적 개편 · 왕위 부자 상속"],
+"고구려 동천왕": ["227~248", "서안평 공격 · 위 관구검 침입(환도성 함락) · 밀우·유유의 활약"],
+"백제 고이왕": ["234~286", "6좌평·16관등제 · 관복(자·비·청) 제정 · 율령 반포 · 한강 유역 장악·목지국 병합 추진"],
+"고구려(특정 왕 없음)": ["기원전 37~668", "제가 회의 · 동맹(10월) · 서옥제 · 부경 · 대대로·막리지 · 돌무지무덤(장군총)→굴식 돌방무덤 · 고분 벽화(무용총·쌍영총·강서대묘) · 경당"],
+"고구려 미천왕": ["300~331", "서안평 점령 · 낙랑군 축출(313) · 대방군 축출 · 대동강 유역 확보"],
+"가야(특정 왕 없음)": ["42~562", "금관가야(김해, 전기 연맹, 김수로) → 대가야(고령, 후기 연맹) · 철 생산·덩이쇠 · 낙랑·왜 중계 무역 · 판갑옷 · 금관가야 멸망(532 법흥왕) · 대가야 멸망(562 진흥왕) · 김해 대성동·고령 지산동 고분군 · 우륵(가야금)"],
+"백제 근초고왕": ["346~375", "마한 정복(전라 지역) · 평양성 공격·고국원왕 전사(371) · 요서·산둥·규슈 진출 · 왕위 부자 상속 · 고흥 『서기』 · 칠지도(왜)"],
+"백제 침류왕": ["384~385", "동진의 마라난타 → 불교 수용(384)"],
+"고구려 광개토 대왕": ["391~413", "영락 연호 · 신라에 침입한 왜 격퇴(400, 금관가야 쇠퇴) · 백제 아신왕 항복(396) · 후연·거란·숙신 정벌·요동 확보 · 호우명 그릇 · 광개토 대왕릉비(아들 장수왕이 건립)"],
+"백제 아신왕": ["392~405", "광개토 대왕에게 패해 항복(396) · 왜에 태자 전지 파견 · 고구려 남진 압박"],
+"고구려 장수왕": ["413~491", "평양 천도(427) · 남진 정책 · 한성 함락·개로왕 전사(475) · 충주 고구려비 · 광개토 대왕릉비 건립(414) · 경당 · 북위·남조와 외교 → 나제 동맹(433)"],
+"백제(특정 왕 없음)": ["기원전 18~660", "정사암 회의 · 6좌평·16관등 · 한성→웅진(475)→사비(538) · 무령왕릉(벽돌무덤) · 정림사지 오층 석탑 · 미륵사지 석탑 · 금동 대향로 · 산수무늬 벽돌 · 서산 마애 삼존불"],
+"백제 문주왕": ["475~477", "한성 함락 후 웅진(공주) 천도(475)"],
+"백제 삼근왕": ["477~479", "웅진 초기 귀족 갈등 · 해구의 반란"],
+"백제 동성왕": ["479~501", "신라 소지 마립간과 결혼 동맹(493) · 웅진 시기 왕권 회복 · 탐라 복속 시도"],
+"신라 지증왕": ["500~514", "국호 '신라'·'왕' 칭호 · 우산국 복속(이사부, 512) · 우경 장려 · 순장 금지 · 동시전 설치(509) · 주·군 정비(실직주)"],
+"백제 무령왕": ["501~523", "22담로에 왕족 파견 · 양나라와 교류 · 무령왕릉(벽돌무덤·지석·석수) · 고구려에 반격"],
+"신라 법흥왕": ["514~540", "병부 설치(517) · 율령 반포(520) · 백관 공복 · 불교 공인(이차돈, 527) · 상대등(531) · 건원 연호 · 금관가야 병합(532) · 울진 봉평 신라비"],
+"백제 성왕": ["523~554", "사비(부여) 천도·국호 남부여(538) · 22부 관청·5부 5방 · 노리사치계 일본에 불교 전파 · 한강 하류 일시 회복(551) · 관산성 전투 전사(554)"],
+"신라 진흥왕": ["540~576", "화랑도 국가 조직화 · 한강 유역 차지(나제 동맹 결렬) · 대가야 정복(562) · 단양 적성비·북한산비·창녕비·황초령비·마운령비 · 『국사』(거칠부) · 황룡사 · 개국 연호 · 품주"],
+"신라(특정 왕 없음)": ["기원전 57~", "화백 회의 · 골품제 · 상대등 · 돌무지덧널무덤(천마총·황남대총) · 금관 · 분황사 모전 석탑 · 첨성대 · 마립간 칭호"],
+"신라 진평왕": ["579~632", "위화부 설치(관리 인사) · 조부·예부 등 관청 정비 · 원광 세속 5계 · 걸사표(수에 원병 요청) · 건복 연호"],
+"고구려 영양왕": ["590~618", "요서 선제공격(598) · 수 양제 침입 → 살수 대첩(을지문덕, 612) · 이문진 『신집』 5권 · 담징(종이·먹 일본 전파)"],
+"백제 무왕": ["600~641", "익산 미륵사 창건(미륵사지 석탑, 사리봉안기 639) · 익산 경영 · 왕흥사 완성 · 신라 공격"],
+"고구려 영류왕": ["618~642", "천리장성 축조 시작(631, 연개소문 감독) · 당과 화친 → 연개소문 정변(642)으로 시해"],
+"신라 선덕 여왕": ["632~647", "첨성대 · 분황사 모전 석탑(634) · 황룡사 9층 목탑(자장 건의) · 대야성 함락(642) · 김춘추 고구려 청병 · 비담·염종의 난(647)"],
+"백제 의자왕": ["641~660", "신라 대야성 등 40여 성 공격(642) · 황산벌 전투(계백, 660) · 사비성 함락·멸망(660)"],
+"고구려 보장왕": ["642~668", "연개소문 대막리지 · 도교 장려(보덕 반발) · 당 태종 침입 → 안시성 싸움(645) · 평양성 함락·멸망(668)"],
+"신라 진덕 여왕": ["647~654", "나당 동맹(648, 김춘추) · 집사부 설치(651, 품주 개편) · 당 연호 사용 · 「태평송」"],
+"신라 무열왕": ["654~661", "최초 진골 출신 왕(김춘추) · 백제 멸망(660) · 집사부 시중 권한 강화 · 직계 자손 왕위 세습(중대 시작)"],
+"백제 부흥 운동(멸망 후)": ["660~663", "복신·도침(주류성) · 흑치상지(임존성) · 왕자 부여풍 추대 · 백강 전투(663, 왜 지원군 패배)"],
+"통일 신라 문무왕": ["661~681", "고구려 멸망(668) · 나당 전쟁(매소성 675·기벌포 676) · 삼국 통일(676) · 안승을 보덕국왕으로 · 감은사 착공 · 대왕암(수중릉)"],
+"고구려 부흥 운동(멸망 후)": ["668~", "검모잠·안승(한성·금마저) · 고연무(오골성) · 보덕국"],
+"통일 신라 신문왕": ["681~692", "김흠돌의 난 진압(681) · 9주 5소경 · 9서당 10정 · 국학 설치(682) · 관료전 지급(687)·녹읍 폐지(689) · 감은사 완성·만파식적 · 달구벌 천도 시도"],
+"통일 신라 효소왕": ["692~702", "서시·남시 설치(695) (동시는 지증왕)"],
+"발해 고왕(대조영)": ["698~719", "동모산에서 건국(698) · 고구려 유민+말갈 · 국호 진국→발해"],
+"통일 신라 성덕왕": ["702~737", "백성에게 정전 지급(722) · 당과 관계 회복 · 상원사 동종(725)"],
+"발해 무왕": ["719~737", "인안 연호 · 장문휴의 당 산둥(등주) 공격(732) · 북만주 확보 · 일본에 고구려 계승 표방 국서"],
+"발해 문왕": ["737~793", "대흥 연호 · 당과 친선·3성 6부 정비 · 주자감 · 중경→상경 천도 · 신라도 · 정혜·정효 공주 묘 · 일본에 '고려국왕' · 황상 칭호"],
+"통일 신라 경덕왕": ["742~765", "녹읍 부활(757) · 관직·지명 중국식 개칭(한화 정책) · 불국사·석굴암 조영 시작(김대성, 751) · 성덕 대왕 신종 주조 시작"],
+"통일 신라(특정 왕 없음)": ["676~935", "9주 5소경 · 집사부·시중 · 국학 · 민정 문서(촌락 문서) · 불국사 3층 석탑(무구정광대다라니경) · 원효(아미타·화쟁)·의상(화엄·부석사) · 혜초 『왕오천축국전』 · 장보고 청해진"],
+"통일 신라 혜공왕": ["765~780", "8세 즉위 · 성덕 대왕 신종 완성(771) · 96각간의 난 · 김지정의 난 중 피살(780) → 중대 끝·하대 시작"],
+"통일 신라 원성왕": ["785~798", "독서삼품과 설치(788)"],
+"발해(특정 왕 없음)": ["698~926", "고구려 계승(온돌·굴식 돌방무덤·모줄임 천장·이불병좌상·연꽃무늬 수막새) · 3성 6부(정당성 대내상, 충·인·의·지·예·신) · 중정대 · 주자감 · 5경 15부 62주 · 영광탑 · 해동성국 · 거란에 멸망(926)"],
+"통일 신라 헌덕왕": ["809~826", "김헌창의 난(822, 웅천주, 국호 장안) · 김범문의 난(825)"],
+"발해 선왕": ["818~830", "건흥 연호 · 말갈 대부분 복속·요동 진출 · 5경 15부 62주 정비 · '해동성국' 칭호"],
+"통일 신라 흥덕왕": ["826~836", "장보고 청해진 설치(828) · 사치 금지 교서 · 대렴이 차 종자 들여옴"],
+"통일 신라 문성왕": ["839~857", "장보고의 난(846, 딸의 왕비 책봉 무산)"],
+"통일 신라 하대(특정 왕 없음)": ["780~935", "왕위 쟁탈전 · 호족(성주·장군) 성장 · 6두품(최치원) 반신라 · 선종(9산 선문)·승탑과 탑비 · 풍수지리설(도선) · 철불 · 농민 봉기"],
+"통일 신라 진성 여왕": ["887~897", "『삼대목』 편찬(888, 위홍·대구화상) · 원종·애노의 난(사벌주, 889) · 적고적 · 최치원 시무 10여 조(894)"],
+"후백제 견훤": ["900~935", "완산주(전주) 도읍(900) · 오월·후당과 외교 · 금성 습격·경애왕 죽음(927) · 공산 전투 승리(927) · 고창 전투 패배(930) · 신검에 의해 금산사 유폐 → 고려 귀순(935)"],
+"후고구려 궁예": ["901~918", "송악 건국(901) → 철원 천도 · 국호 마진·태봉 · 무태·성책·수덕만세·정개 연호 · 광평성 · 미륵불 자처 · 왕건에 축출(918)"],
+"고려 태조": ["918~943", "고려 건국(918)·천수 연호 · 후삼국 통일(936) · 호족 통합(혼인·사성) · 사심관(김부)·기인 제도 · 역분전 · 흑창 · 북진 정책(서경) · 훈요 10조 · 『정계』·『계백료서』 · 발해 유민 수용 · 만부교 사건(942)"],
+"통일 신라 경애왕": ["924~927", "견훤의 금성 습격으로 포석정에서 죽음(927)"],
+"고려 혜종": ["943~945", "왕규의 난(945) · 외척·호족 갈등"],
+"고려 정종": ["945~949", "왕규의 난 진압(서경 왕식렴) · 서경 천도 계획 · 광군 조직(947, 거란 대비)"],
+"고려 광종": ["949~975", "노비안검법(956) · 과거제(958, 쌍기 건의) · 백관 공복(자·단·비·녹) · 칭제·광덕·준풍 연호 · 주현공부법 · 제위보 · 귀법사(균여)"],
+"고려 경종": ["975~981", "시정 전시과(976, 관품+인품)"],
+"고려 성종": ["981~997", "최승로 시무 28조 · 2성 6부 · 12목 지방관 파견 · 향리제 정비 · 국자감 · 건원중보(996) · 의창·상평창 · 거란 1차 침입(993) → 서희 외교 담판·강동 6주"],
+"고려 목종": ["997~1009", "개정 전시과(998, 관품만) · 강조의 정변(1009)"],
+"고려 현종": ["1009~1031", "거란 2차 침입(나주 피란) · 3차 침입 → 귀주 대첩(강감찬, 1019) · 5도 양계·4도호부 8목 · 주현공거법 · 초조대장경 조판 시작 · 『7대 실록』 · 개경 나성 · 연등회·팔관회 부활"],
+"고려 문종": ["1046~1083", "경정 전시과(1076, 현직자 중심) · 공음전 정비 · 최충 9재 학당(사학 12도) · 흥왕사 · 남경 설치"],
+"고려 숙종": ["1095~1105", "주전도감·해동통보·삼한통보·은병(활구)(의천 건의) · 별무반 조직(윤관, 1104) · 남경개창도감 · 서적포"],
+"고려(특정 왕 없음)": ["918~1392", "2성 6부 · 중서문하성·도병마사·식목도감 · 대간(서경·간쟁·봉박) · 음서·공음전(문벌 귀족) · 향·부곡·소 · 벽란도 · 청자 · 팔관회·연등회 · 전시과"],
+"고려 예종": ["1105~1122", "동북 9성(윤관, 1107~1109) · 국학 7재 · 양현고 · 청연각·보문각 · 혜민국·구제도감"],
+"고려 인종": ["1122~1146", "이자겸의 난(1126) · 금에 사대 · 묘청의 서경 천도 운동(1135, 대위국·천개, 김부식 진압) · 『삼국사기』(1145, 김부식) · 경사 6학 · 향교"],
+"고려 의종": ["1146~1170", "보현원 사건 → 무신정변(1170, 정중부·이의방·이고)"],
+"고려 명종": ["1170~1197", "김보당·조위총의 난 · 망이·망소이의 난(공주 명학소, 1176) · 전주 관노의 난 · 김사미·효심의 난(1193) · 정중부→경대승(도방)→이의민 → 최충헌 집권(1196, 봉사 10조)"],
+"고려 신종": ["1197~1204", "만적의 난(1198, 최충헌의 사노비) · 최충헌 집권기"],
+"고려 무신 집권기(명종~고종)": ["1170~1270", "중방(초기) → 교정도감·도방·정방·서방(최씨) · 삼별초 · 하층민 봉기(망이·망소이, 만적) · 수선사 결사(지눌) · 백련 결사(요세)"],
+"고려 희종": ["1204~1211", "최충헌 교정도감 설치(1209) · 최충헌 제거 시도 실패로 폐위"],
+"고려 고종": ["1213~1259", "강동성 거란 토벌·몽골과 접촉 · 몽골 1차 침입(1231) · 강화 천도(1232, 최우) · 처인성 전투(김윤후, 1232) · 초조대장경 소실 → 팔만대장경 조판(1236~1251) · 『상정고금예문』 금속활자 인쇄(1234)"],
+"고려 원종": ["1259~1274", "몽골과 강화 · 무신정권 붕괴·개경 환도(1270) · 삼별초 항쟁(1270~1273, 배중손 강화→진도 용장성→김통정 제주)"],
+"고려 충렬왕": ["1274~1308", "원 공주와 혼인(부마국) · 여몽 연합군 일본 원정(1274·1281) · 정동행성 · 관제 격하(첨의부·밀직사)·도평의사사 · 『삼국유사』(일연) · 『제왕운기』(이승휴) · 안향 성리학 소개"],
+"고려 원 간섭기": ["1270~1356", "부마국·관제 격하 · 정동행성·다루가치 · 쌍성총관부·동녕부·탐라총관부 · 응방 · 결혼도감(공녀) · 권문세족 · 몽골풍·고려양 · 성리학 전래 · 경천사지 십층 석탑"],
+"고려 충선왕": ["1298, 1308~1313", "사림원 · 전농사 · 의염창(소금 전매) · 만권당(연경, 이제현)"],
+"고려 충목왕": ["1344~1348", "정치도감 설치(1347) · 경천사지 십층 석탑(1348)"],
+"고려 공민왕": ["1351~1374", "반원 개혁: 기철 숙청 · 정동행성 이문소 폐지 · 쌍성총관부 수복(1356) · 몽골풍 금지·관제 복구 / 왕권 강화: 정방 폐지 · 신돈 전민변정도감(1366) · 성균관 정비(신진 사대부) · 홍건적 침입(복주 피란)"],
+"고려 우왕": ["1374~1388", "『직지심체요절』(1377, 청주 흥덕사) · 화통도감(최무선, 1377) · 진포 대첩(1380) · 황산 대첩(이성계, 1380) · 요동 정벌 → 위화도 회군(1388)"],
+"고려 창왕": ["1388~1389", "위화도 회군 후 즉위 · 박위의 쓰시마 정벌(1389)"],
+"고려 공양왕": ["1389~1392", "과전법(1391) · 정몽주 피살(1392, 선죽교) · 조선 건국으로 멸망"],
+"조선 태조": ["1392~1398", "조선 건국(1392) · 한양 천도(1394) · 경복궁·종묘·사직 · 정도전(『조선경국전』·『불씨잡변』) · 도첩제 · 1차 왕자의 난(1398)"],
+"조선 태종": ["1400~1418", "6조 직계제 · 사간원 독립 · 사병 혁파 · 호패법 · 양전 · 신문고 · 주자소(계미자, 1403) · 「혼일강리역대국도지도」(1402)"],
+"조선 세종": ["1418~1450", "의정부 서사제 · 집현전 · 훈민정음 창제(1443)·반포(1446) · 4군 6진(최윤덕·김종서) · 쓰시마 정벌(이종무, 1419) · 계해약조(1443) · 공법(전분 6등·연분 9등) · 『농사직설』·『향약집성방』·『삼강행실도』 · 칠정산 · 측우기·자격루·앙부일구 · 갑인자"],
+"조선 단종": ["1452~1455", "김종서·황보인 보정 · 계유정난(1453, 수양대군) · 이징옥의 난"],
+"조선 세조": ["1455~1468", "6조 직계제 부활 · 집현전·경연 폐지 · 직전법(1466) · 이시애의 난(1467)·유향소 폐지 · 『경국대전』 편찬 시작 · 진관 체제 · 간경도감 · 원각사지 십층 석탑"],
+"조선 예종": ["1468~1469", "남이의 옥 · 직전수조법"],
+"조선 성종": ["1469~1494", "『경국대전』 완성·반포(1485) · 홍문관 · 김종직 등 사림 등용 · 관수관급제(1470) · 『동국여지승람』·『동국통감』·『악학궤범』·『국조오례의』 · 도첩제 폐지"],
+"조선 전기(특정 왕 없음)": ["1392~1592", "의정부·6조 · 3사(사헌부·사간원·홍문관) · 의금부·승정원 · 8도·수령 파견(향·소·부곡 소멸) · 과전법→직전법 · 분청사기·백자 · 훈구와 사림"],
+"조선 연산군": ["1494~1506", "무오사화(1498, 조의제문) · 갑자사화(1504, 폐비 윤씨) · 중종반정으로 폐위(1506)"],
+"조선 중종": ["1506~1544", "조광조 개혁(현량과·소격서 폐지·위훈 삭제·향약 보급) · 기묘사화(1519) · 삼포왜란(1510) → 비변사 임시 설치 · 백운동 서원(주세붕, 1543) · 『신증동국여지승람』"],
+"조선 인종": ["1544~1545", "8개월 재위 · 대윤(윤임)·소윤(윤원형) 대립 → 을사사화로 이어짐"],
+"조선 명종": ["1545~1567", "을사사화(1545) · 문정왕후 수렴청정 · 을묘왜변(1555) → 비변사 상설 · 임꺽정의 난 · 직전법 폐지(1556) · 백운동 서원 사액(소수 서원, 1550)"],
+"조선 선조": ["1567~1608", "사림 집권·동서 분당(1575) · 정여립 모반·기축옥사(1589) · 임진왜란(1592)·정유재란(1597) · 한산도·진주·행주 대첩 · 훈련도감(1593) · 속오군"],
+"조선 광해군": ["1608~1623", "대동법(경기, 1608) · 『동의보감』(허준) · 양전·호적 정비 · 중립 외교(강홍립) · 기유약조(1609) · 인조반정으로 폐위(1623)"],
+"조선 인조": ["1623~1649", "인조반정(서인) · 이괄의 난(1624, 공주 피란) · 정묘호란(1627) · 병자호란(1636, 남한산성·삼전도) · 영정법(1635) · 총융청·수어청"],
+"조선 효종": ["1649~1659", "북벌 운동(송시열·이완, 어영청) · 나선 정벌(1654·1658) · 하멜 표류(1653) · 『농가집성』(신속)"],
+"조선 현종": ["1659~1674", "예송 논쟁(기해예송 1659·갑인예송 1674) · 경신 대기근"],
+"조선 숙종": ["1674~1720", "환국(경신·기사·갑술) · 상평통보 전국 유통(1678) · 금위영(5군영 완성) · 대동법 전국 확대(1708) · 백두산정계비(1712) · 안용복의 독도 활동"],
+"조선 경종": ["1720~1724", "노론·소론 대립 · 신임옥사(신축·임인)"],
+"조선 영조": ["1724~1776", "탕평책(탕평비, 1742) · 이인좌의 난(1728) · 균역법(1750) · 서원 정리 · 청계천 준설 · 신문고 부활 · 『속대전』·『동국문헌비고』 · 사도세자 사건(1762)"],
+"조선 후기(특정 왕 없음)": ["1600~1863", "모내기법·이모작 · 상품 작물(인삼·담배) · 공인·사상(송상·만상·경강상인) · 도고 · 덕대 · 보부상 · 서민 문화(판소리·탈춤·한글 소설·풍속화) · 실학 · 진경산수화"],
+"조선 정조": ["1776~1800", "규장각·검서관(서얼 등용) · 초계문신제 · 장용영 · 수원 화성(1796) · 신해통공(1791) · 『대전통편』·『무예도보통지』 · 문체반정 · 신해박해(1791)"],
+"조선 순조": ["1800~1834", "세도 정치(안동 김씨) · 공노비 해방(1801) · 신유박해(1801, 정약용 유배) · 홍경래의 난(1811)"],
+"조선 헌종": ["1834~1849", "세도 정치(풍양 조씨) · 기해박해(1839) · 김정희 제주 유배(세한도)"],
+"조선 철종": ["1849~1863", "강화 도령 · 안동 김씨 세도 · 동학 창시(1860, 최제우) · 임술 농민 봉기(1862, 진주 유계춘) · 삼정이정청"],
+"조선 고종(흥선 대원군 집권기)": ["1863~1873", "비변사 축소·의정부·삼군부 부활 · 서원 정리(47개) · 경복궁 중건(당백전·원납전) · 호포제 · 사창제 · 『대전회통』 · 병인박해·병인양요(1866) · 제너럴셔먼호(1866) · 오페르트 도굴(1868) · 신미양요(1871) · 척화비"],
+"조선 고종": ["1873~1897", "강화도 조약(1876) · 통리기무아문·별기군(1880~1881) · 조미 조약(1882) · 임오군란(1882) · 갑신정변(1884) · 동학 농민 운동·갑오개혁(1894) · 을미사변·을미개혁(1895) · 아관 파천(1896) · 독립 협회(1896)"],
+"대한제국 고종": ["1897~1907", "대한제국 선포(1897, 광무) · 광무개혁(구본신참) · 대한국 국제(1899) · 지계 발급 · 원수부 · 만민 공동회 · 러일 전쟁(1904) · 을사늑약(1905) · 신민회(1907) · 국채 보상 운동(1907) · 헤이그 특사(1907)"],
+"대한제국 순종": ["1907~1910", "한일 신협약(정미 7조약, 1907)·군대 해산 · 정미의병·13도 창의군(서울 진공 작전, 1908) · 기유각서(1909, 사법권) · 안중근 의거(1909) · 국권 피탈(1910)"],
+"일제 무단 통치기(1910년대)": ["1910~1919", "조선 총독부 · 헌병 경찰 · 조선 태형령 · 교사 제복·칼 · 토지 조사 사업 · 회사령(허가제) · 105인 사건 · 독립 의군부·대한 광복회 · 3·1 운동(1919)"],
+"일제 문화 통치기(1920년대)": ["1919~1931", "보통 경찰(수는 증가) · 산미 증식 계획 · 회사령 폐지(신고제) · 치안 유지법(1925) · 동아·조선일보 창간 · 봉오동·청산리 전투(1920) · 물산 장려·민립 대학 설립 운동 · 6·10 만세(1926) · 신간회(1927) · 광주 학생 항일 운동(1929)"],
+"일제 강점기 전반": ["1910~1945", "조선 총독부 · 대한민국 임시 정부(1919~) · 국외 독립운동 기지(서간도·연해주·미주) · 민족 운동과 사회주의 운동"],
+"일제 민족 말살 통치기(1930~40년대)": ["1931~1945", "병참 기지화 · 황국 신민 서사·신사 참배·창씨개명(1940) · 국가 총동원법(1938) · 징용·징병·일본군 위안부 · 조선어 학회 사건(1942) · 한인 애국단(1931, 이봉창·윤봉길) · 조선 의용대(1938) · 한국광복군(1940)"],
+"미 군정기": ["1945~1948", "조선 건국 준비 위원회(여운형) · 모스크바 3국 외상 회의(1945.12) · 미소 공동 위원회 · 좌우 합작 운동 · 제주 4·3(1948) · 남북 협상(김구·김규식) · 5·10 총선거(1948)"],
+"이승만 정부": ["1948~1960", "반민특위(1948~1949) · 농지 개혁법(1949, 유상 매수·유상 분배) · 6·25 전쟁(1950) · 발췌 개헌(1952) · 한미 상호 방위 조약(1953) · 사사오입 개헌(1954) · 진보당 사건(조봉암) · 3·15 부정 선거 → 4·19 혁명(1960)"],
+"허정 과도 정부·장면 내각": ["1960~1961", "4·19 이후 내각 책임제·양원제 개헌 · 장면 내각 · 5·16 군사 정변으로 붕괴(1961)"],
+"박정희 정부": ["1961~1979", "5·16(1961) · 경제 개발 5개년 계획 · 한일 협정(1965)·6·3 시위(1964) · 베트남 파병·브라운 각서 · 3선 개헌(1969) · 새마을 운동·경부 고속 도로(1970) · 전태일 분신(1970) · 7·4 남북 공동 성명(1972) · 유신 헌법·통일 주체 국민 회의(1972) · 긴급 조치 · YH 무역·부마 항쟁(1979)"],
+"최규하 정부·신군부": ["1979~1980", "10·26 이후 · 12·12 사태(1979) · 5·18 민주화 운동(1980) · 국가 보위 비상 대책 위원회"],
+"전두환 정부": ["1980~1988", "7년 단임 간선 대통령 · 야간 통행 금지 해제(1982) · 교복·두발 자율화 · 프로 야구 출범(1982) · 보도 지침 · 3저 호황 · 이산가족 고향 방문(1985) · 박종철 사건 → 6월 민주 항쟁·6·29 선언(1987)"],
+"노태우 정부": ["1988~1993", "서울 올림픽(1988) · 북방 외교(소련 1990·중국 1992 수교) · 3당 합당(1990) · 남북 유엔 동시 가입(1991) · 남북 기본 합의서(1991) · 한반도 비핵화 공동 선언"],
+"김영삼 정부": ["1993~1998", "금융 실명제(1993) · 지방 자치제 전면 실시(1995) · 역사 바로 세우기(전두환·노태우 구속) · 삼풍 백화점 붕괴(1995) · OECD 가입(1996) · 외환 위기·IMF(1997)"],
+"김대중 정부": ["1998~2003", "IMF 극복·금 모으기 · 노사정 위원회 · 금강산 관광(1998) · 6·15 남북 공동 선언(2000, 개성 공단 합의) · 국민 기초 생활 보장법"],
+"노무현 정부": ["2003~2008", "개성 공단 착공(2003)·가동 · 호주제 폐지(2005 민법 개정) · 한미 FTA 체결(2007) · 10·4 남북 정상 선언(2007) · 개성 만월대 공동 발굴(2007)"],
+"이명박 정부": ["2008~2013", "다문화 가족 지원법 시행(2008) · G20 서울 정상 회의(2010)"],
+"박근혜 정부": ["2013~2017", "탄핵 소추·파면(2017)"],
+"문재인 정부": ["2017~2022", "4·27 판문점 선언(2018) · 평창 동계 올림픽(2018)"]
+};
 
 // 연표 칸 넣기용 사건 목록: [연도(기원전은 음수), 사건, 당시 왕·정부, 구간]
 // 구간: 1 고대(~668) 2 남북국·후삼국 3 고려 4 조선 전기 5 조선 후기 6 개항기·대한제국 7 일제 강점기 8 현대
@@ -2452,6 +2637,10 @@ const IMGS = window.IMGS||{};
 function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
 const CARDS = RAW.map(a=>({src:a[0],exam:a[0].split("-")[0],era:a[1],who:a[2],text:a[3],note:a[4]||"",king:a[5]||a[2],img:a[6]||"",id:hash(a[0]+a[3]+(a[6]||""))}));
 const BYID = Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const LNOTE = window.LABEL_NOTES||{};
+// 정답 라벨(왕·정부·시기)의 핵심 키워드 상자
+function kwBox(label,open){const n=LNOTE[label];if(!n)return "";
+  return `<div class="kw"><div class="kwh">${esc(label)} 핵심 <em>${esc(n[0])}</em></div><div class="kwl">${n[1].split(" · ").map(k=>`<span>${esc(k)}</span>`).join("")}</div></div>`}
 const LABELS = window.LABELS||[];
 const LAB = new Map(LABELS.map(m=>[m.l,m]));
 const EVENTS = (window.EVENTS||[]).map(e=>({y:e[0],t:e[1],k:e[2],g:e[3]}));
@@ -2479,7 +2668,9 @@ $("#sub").textContent=`한능검 심화 제72~81회 기출 단서 ${CARDS.length
 
 /* ---------- 탭 ---------- */
 const TABS=[["quiz","왕 맞히기"],["tl","연표 칸 넣기"],["dict","단서 사전"],["wrong","오답 노트"],["stat","기록"]];
-let tab="quiz", timer=null;
+let tab="quiz", timer=null, tick=null;
+const AUTO_SEC=5;  // 왕 맞히기: 맞힌 뒤 해설을 보여 주는 시간(초)
+function clearAuto(){clearTimeout(timer);clearInterval(tick)}
 const ICON={
   tl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M12 5v3M12 16v3"/></svg>',
   dict:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>',
@@ -2492,7 +2683,7 @@ function renderNav(){
   $("#nav").innerHTML=NAV_ORDER.map(k=>k==="quiz"
     ?`<button class="${k===tab?"on":""}" data-t="${k}" aria-label="왕 맞히기"><span class="fab">${ICON[k]}</span>${TAB_NAME[k]}</button>`
     :`<button class="${k===tab?"on":""}" data-t="${k}">${ICON[k]}${TAB_NAME[k]}${k==="wrong"&&store.wrong.length?`<span class="dot">${store.wrong.length}</span>`:""}</button>`).join("");
-  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{clearTimeout(timer);tab=b.dataset.t;render();window.scrollTo(0,0)});
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{clearAuto();tab=b.dataset.t;render();window.scrollTo(0,0)});
 }
 function render(){renderNav();({quiz:renderQuiz,tl:renderTL,dict:renderDict,wrong:renderWrong,stat:renderStat})[tab]()}
 function sizeChips(cur,attr){return `<span class="lbl">한 세트</span>`+[10,20,30,50].map(z=>`<button class="chip ${cur===z?"on":""}" data-${attr}="${z}">${z}문제</button>`).join("")}
@@ -2530,8 +2721,8 @@ function renderQuiz(){
           return `<button class="opt ${cls}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(o)}</button>`}).join("")}</div>`;
       if(ans){
         html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(c.king)}</div>
-          <div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div></div>
-          <div class="actions"><button class="btn" id="next">다음 ▶</button>${ok?`<span class="auto">곧 다음 문제로 넘어갑니다</span>`:""}</div>`;
+          <div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>${kwBox(c.king)}</div>
+          <div class="actions"><button class="btn" id="next">다음 ▶</button>${ok?`<span class="auto"><span class="cd">${AUTO_SEC}초 뒤 다음 문제</span> <button class="linkbtn" id="stopauto">멈춤</button></span>`:""}</div>`;
       }
       html+=`<div class="keys">단축키: 1~4 선택 · Enter 다음</div></div>`;
     }
@@ -2539,17 +2730,25 @@ function renderQuiz(){
   $("#app").innerHTML=html;
   const app=$("#app");
   $("#qset").ontoggle=e=>{Q.setOpen=e.target.open};
-  keepInView("#qp",Q.answered?".result":null);
+  keepInView("#qp",Q.answered?"#qp .actions":null);
   app.querySelectorAll("[data-era]").forEach(b=>b.onclick=()=>{const k=b.dataset.era;if(k==="*")Q.eras.clear();else(Q.eras.has(k)?Q.eras.delete(k):Q.eras.add(k));renderQuiz()});
   app.querySelectorAll("[data-exam]").forEach(b=>b.onclick=()=>{const k=b.dataset.exam;if(Q.exams.has(k)&&Q.exams.size>1)Q.exams.delete(k);else Q.exams.add(k);renderQuiz()});
   app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{Q.onlyWrong=b.dataset.w==="1";renderQuiz()});
   app.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{Q.onlyImg=!Q.onlyImg;renderQuiz()});
   app.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{Q.size=+b.dataset.size;renderQuiz()});
-  const go=$("#go");if(go)go.onclick=()=>{clearTimeout(timer);startQuiz();renderQuiz();const p=$("#qp");if(p)p.scrollIntoView({block:"start"})};
+  const go=$("#go");if(go)go.onclick=()=>{clearAuto();startQuiz();renderQuiz();const p=$("#qp");if(p)p.scrollIntoView({block:"start"})};
   app.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pickQuiz(+b.dataset.pick));
   const nx=$("#next");if(nx)nx.onclick=nextQuiz;
+  const sa=$("#stopauto");if(sa)sa.onclick=()=>{clearAuto();const a=document.querySelector("#qp .auto");if(a)a.textContent="자동 넘김 멈춤 — 다 보면 다음을 누르세요"};
   const ns=$("#nextset");if(ns)ns.onclick=()=>{Q.pos+=Q.queue.length;loadSet();renderQuiz()};
   const rs=$("#reviewset");if(rs)rs.onclick=()=>{const ids=new Set(Q.log.filter(x=>!x.ok).map(x=>x.id));Q.pool=Q.queue.filter(c=>ids.has(c.id));Q.pos=0;loadSet();renderQuiz()};
+}
+function askInline(btn,msg,yes,fn){
+  const box=document.createElement("div");box.className="ask";
+  box.innerHTML=`<span>${esc(msg)}</span><button class="btn danger">${esc(yes)}</button><button class="btn ghost">취소</button>`;
+  const [ok,no]=box.querySelectorAll("button");ok.onclick=fn;no.onclick=()=>box.remove();
+  const old=document.querySelector(".ask");if(old)old.remove();
+  btn.closest(".row,.actions").after(box);
 }
 function keepInView(top,bottom){
   const t=top&&$(top);if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:"start"});
@@ -2561,9 +2760,11 @@ function pickQuiz(i){
   const st=store.stats[c.era]||(store.stats[c.era]=[0,0]);st[0]++;if(ok)st[1]++;bumpDay(ok);
   if(ok)store.wrong=store.wrong.filter(x=>x!==c.id);else if(!store.wrong.includes(c.id))store.wrong.push(c.id);
   Q.log.push({id:c.id,ok});save();renderNav();renderQuiz();
-  if(ok){clearTimeout(timer);timer=setTimeout(()=>{if(tab==="quiz"&&Q.cur===c)nextQuiz()},1000)}
+  if(ok){clearAuto();let left=AUTO_SEC;
+    tick=setInterval(()=>{if(tab!=="quiz"||Q.cur!==c){clearAuto();return}
+      left--;if(left<=0){clearAuto();nextQuiz()}else{const cd=document.querySelector("#qp .cd");if(cd)cd.textContent=`${left}초 뒤 다음 문제`}},1000)}
 }
-function nextQuiz(){clearTimeout(timer);Q.i++;loadCard();renderQuiz()}
+function nextQuiz(){clearAuto();Q.i++;loadCard();renderQuiz()}
 function quizSummary(){
   const L=Q.log,okN=L.filter(x=>x.ok).length,left=Q.pool.length-(Q.pos+Q.queue.length);
   const missed=L.filter(x=>!x.ok).map(x=>BYID[x.id]).filter(Boolean);
@@ -2590,7 +2791,7 @@ function makeTL(){
   return null;
 }
 function startTL(){T.started=true;T.setOpen=false;T.n=0;T.log=[];nextTLQ();const p=$("#qp");if(p)p.scrollIntoView({block:"start"})}
-function nextTLQ(){clearTimeout(timer);T.q=T.n<T.size?makeTL():null;T.answered=false;T.picked=null;renderTL()}
+function nextTLQ(){clearAuto();T.q=T.n<T.size?makeTL():null;T.answered=false;T.picked=null;renderTL()}
 function renderTL(){
   const tsum=`${T.groups.size?[...T.groups].map(k=>GROUPS[k]).join("·"):"전체 구간"} · ${T.size}문제 · 연도 ${T.showYear?"보이기":"숨기기"}`;
   let html=`<details class="panel setup" id="tset" ${T.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(tsum)}</span></summary><div class="body">
@@ -2621,7 +2822,7 @@ function renderTL(){
   $("#app").innerHTML=html;
   const app=$("#app");
   $("#tset").ontoggle=e=>{T.setOpen=e.target.open};
-  keepInView("#qp",T.answered?".result":null);
+  keepInView("#qp",T.answered?"#qp .actions":null);
   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const k=b.dataset.g;if(k==="*")T.groups.clear();else{const n=+k;T.groups.has(n)?T.groups.delete(n):T.groups.add(n)}renderTL()});
   app.querySelectorAll("[data-tsize]").forEach(b=>b.onclick=()=>{T.size=+b.dataset.tsize;renderTL()});
   $("#yr").onclick=()=>{T.showYear=!T.showYear;renderTL()};
@@ -2635,9 +2836,9 @@ function pickTL(i){
   T.answered=true;T.picked=i;const ok=i===T.q.slot,q=T.q;
   const s=store.tl[q.g]||(store.tl[q.g]=[0,0]);s[0]++;if(ok)s[1]++;bumpDay(ok);save();
   T.log.push({ok,e:q.target});renderTL();
-  if(ok){clearTimeout(timer);timer=setTimeout(()=>{if(tab==="tl"&&T.q===q)advTL()},1200)}
+  if(ok){clearAuto();timer=setTimeout(()=>{if(tab==="tl"&&T.q===q)advTL()},1200)}
 }
-function advTL(){clearTimeout(timer);T.n++;nextTLQ()}
+function advTL(){clearAuto();T.n++;nextTLQ()}
 
 document.addEventListener("keydown",e=>{
   if(e.target.tagName==="INPUT")return;
@@ -2654,7 +2855,7 @@ document.addEventListener("keydown",e=>{
 let D={q:"",eras:new Set()};
 function renderDict(){
   const q=D.q.trim().toLowerCase();
-  const list=CARDS.filter(c=>(D.eras.size===0||D.eras.has(c.era))&&(!q||(c.text+c.who+c.note+c.king).replace(/[⟦⟧]/g,"").toLowerCase().includes(q)));
+  const list=CARDS.filter(c=>(D.eras.size===0||D.eras.has(c.era))&&(!q||(c.text+c.who+c.note+c.king+((LNOTE[c.king]||[])[1]||"")).replace(/[⟦⟧]/g,"").toLowerCase().includes(q)));
   const groups={};list.forEach(c=>{(groups[c.king]=groups[c.king]||[]).push(c)});
   const keys=Object.keys(groups).sort((a,b)=>((LAB.get(a)||{key:0}).key-(LAB.get(b)||{key:0}).key));
   let html=`<div class="panel"><input type="search" id="q" placeholder="단서·인물·왕으로 검색 (예: 동시전, 영조, 응방)" value="${esc(D.q)}">
@@ -2663,7 +2864,7 @@ function renderDict(){
   keys.forEach(k=>{
     const items=groups[k];
     html+=`<details ${q?"open":""}><summary>${badge(items[0].era)}<span>${esc(k)}</span><span class="cnt">단서 ${items.length}개</span></summary>
-      ${items.map(i=>`<div class="item">${pic(i,1)}<div class="t">${marked(i.text)}</div><div class="src">${whoPath(i)} · ${esc(i.note)} · ${examName(i.src)}</div></div>`).join("")}</details>`;
+      ${kwBox(k)}${items.map(i=>`<div class="item">${pic(i,1)}<div class="t">${marked(i.text)}</div><div class="src">${whoPath(i)} · ${esc(i.note)} · ${examName(i.src)}</div></div>`).join("")}</details>`;
   });
   if(!list.length)html+=`<div class="panel empty">검색 결과가 없습니다.</div>`;
   $("#app").innerHTML=html;
@@ -2680,12 +2881,12 @@ function renderWrong(){
     <div class="lbl" style="margin-top:6px">왕 맞히기에서 틀린 카드가 쌓이고, 다시 맞히면 빠집니다.</div></div>`;
   if(!items.length)html+=`<div class="panel empty">오답이 없습니다.</div>`;
   items.forEach(c=>{html+=`<div class="panel"><div class="big" style="font-size:17px">${esc(c.king)}</div><div class="path">${badge(c.era)} ${whoPath(c)} · ${examName(c.src)}</div>
-    ${pic(c)}<div class="clue" style="font-size:16.5px">${marked(c.text)}</div><div class="note">${esc(c.note)}</div>
+    ${pic(c)}<div class="clue" style="font-size:16.5px">${marked(c.text)}</div><div class="note">${esc(c.note)}</div>${kwBox(c.king)}
     <div class="actions"><button class="btn ghost" data-rm="${c.id}">빼기</button></div></div>`});
   $("#app").innerHTML=html;
   $("#app").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{store.wrong=store.wrong.filter(x=>x!==b.dataset.rm);save();render()});
   const wq=$("#wq");if(wq)wq.onclick=()=>{Q.onlyWrong=true;Q.eras.clear();tab="quiz";startQuiz();render()};
-  const wc=$("#wc");if(wc)wc.onclick=()=>{if(confirm("오답 노트를 모두 비울까요?")){store.wrong=[];save();render()}};
+  const wc=$("#wc");if(wc)wc.onclick=()=>askInline(wc,"오답 노트를 모두 비울까요?","비우기",()=>{store.wrong=[];save();render()});
 }
 
 /* ---------- 기록 ---------- */
@@ -2698,7 +2899,7 @@ function renderStat(){
     <div class="panel"><b>연표 칸 넣기 — 구간별 정답률</b>${Object.entries(GROUPS).map(([k,n])=>bar(n,store.tl[k]||[0,0],"#2b4a7a")).join("")}</div>
     <div class="panel"><b>최근 학습일</b>${days.length?days.map(d=>`<div class="stat"><span class="nm">${d}</span><span class="v" style="width:auto;text-align:left">${store.days[d][0]}문제 · 정답 ${store.days[d][1]}개</span></div>`).join(""):`<div class="lbl">아직 기록이 없습니다.</div>`}
     <div class="actions"><button class="btn ghost" id="reset">기록 전부 지우기</button></div></div>`;
-  $("#reset").onclick=()=>{if(confirm("정답률·오답 노트·학습일 기록을 모두 지울까요?")){store={wrong:[],stats:{},days:{},tl:{}};save();render()}};
+  $("#reset").onclick=()=>askInline($("#reset"),"정답률·오답 노트·학습일 기록을 모두 지울까요?","지우기",()=>{store={wrong:[],stats:{},days:{},tl:{}};save();render()});
 }
 render();
 </script>
