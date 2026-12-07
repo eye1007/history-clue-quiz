@@ -2636,6 +2636,45 @@ window.EVENTS = [
 ];
 window.EVENT_GROUPS = {1:"고대(~668)",2:"남북국·후삼국",3:"고려",4:"조선 전기",5:"조선 후기",6:"개항기·대한제국",7:"일제 강점기",8:"현대"};
 
+// 정답 라벨(왕·정부·시기)에서 지문에 나오면 답이 드러나는 이름을 뽑는다.
+// build.py 가 이 파일을 HTML에 그대로 넣는다(브라우저에서도 같은 코드로 가림).
+var MASK_ALIAS = {
+  "고려 태조": ["왕건"], "조선 태조": ["이성계"], "신라 무열왕": ["김춘추", "태종 무열왕"], "조선 세조": ["수양대군", "수양 대군"],
+  "후백제 견훤": ["견훤"], "후고구려 궁예": ["궁예"], "조선 고종(흥선 대원군 집권기)": ["흥선 대원군", "대원군"],
+  "통일 신라 문무왕": ["문무 대왕"], "고조선 단군왕검(건국)": ["단군왕검", "단군"]
+};
+var MASK_COUNTRY = /^(고조선|위만 조선|고구려|백제|통일 신라|신라|가야|발해|후백제|후고구려|고려|조선|대한제국)\s+/;
+function maskNames(label) {
+  var out = new Set(MASK_ALIAS[label] || []);
+  if (/특정 왕 없음|시기 무관|전반|부흥 운동|하대/.test(label)) return Array.from(out);
+  var gov = label.match(/[가-힣]{2,3} 정부/g);
+  if (gov) gov.forEach(function (g) { out.add(g.replace(" 정부", "")); });
+  if (/장면 내각/.test(label)) out.add("장면");
+  if (/허정/.test(label)) out.add("허정");
+  if (/신군부/.test(label)) out.add("신군부");
+  var ilje = label.match(/^일제 (.+?)\(/);
+  if (ilje) out.add(ilje[1].replace(/기$/, ""));
+  if (MASK_COUNTRY.test(label)) {
+    label.replace(MASK_COUNTRY, "").split(/[()·]/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (p) {
+      if (/집권기|건국|대립기|~/.test(p)) return;
+      out.add(p);
+      var stem = p.replace(/\s*(대왕|여왕|마립간|왕)$/, "");
+      if (stem !== p && stem.length >= 2) out.add(stem);
+    });
+  }
+  return Array.from(out).filter(function (n) { return n.length >= 2; }).sort(function (a, b) { return b.length - a.length; });
+}
+// 앞 글자가 한글이면(예: '문무왕' 속 '무왕') 가리지 않는다
+function maskText(text, label) {
+  var t = text;
+  maskNames(label).forEach(function (n) {
+    var esc = n.split("").map(function (ch) { return /[A-Za-z0-9가-힣\s]/.test(ch) ? ch : "\\" + ch; }).join("");
+    t = t.replace(new RegExp("(?<![가-힣])" + esc, "g"), "□".repeat(n.replace(/\s/g, "").length));
+  });
+  return t;
+}
+if (typeof module !== "undefined") module.exports = { maskNames: maskNames, maskText: maskText };
+
 </script>
 <script>
 const ERAS = {
@@ -2750,7 +2789,7 @@ function renderQuiz(){
     else{
       const c=Q.cur, ans=Q.answered, ok=ans&&Q.picked===c.king;
       html+=`<div class="panel" id="qp"><div class="meta"><span>${Q.i+1} / ${Q.queue.length}</span><span>${ans?examName(c.src):""}</span></div>
-        ${pic(c)}${c.img?`<div class="q">${esc(c.text)}</div>`:`<div class="clue">${ans?marked(c.text):plain(c.text)}</div>
+        ${pic(c)}${c.img?`<div class="q">${esc(ans?c.text:maskText(c.text,c.king))}</div>`:`<div class="clue">${ans?marked(c.text):plain(maskText(c.text,c.king))}</div>
         <div class="q">어느 나라, 어느 왕(정부·시기) 때일까요?</div>`}
         <div class="opts">${Q.opts.map((o,i)=>{let cls="";if(ans){if(o===c.king)cls="right";else if(o===Q.picked)cls="wrong"}
           return `<button class="opt ${cls}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(o)}</button>`}).join("")}</div>`;
