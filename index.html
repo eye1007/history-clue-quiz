@@ -72,6 +72,10 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .src{font-size:12.5px;color:var(--muted);margin-top:4px}
 .actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .auto{font-size:12.5px;color:var(--ok)}
+.sec{font-size:13px;font-weight:600;color:var(--muted,#777);margin-left:6px}
+.sec.slow{color:var(--bad)}
+.result.flash{padding:8px 12px}
+.result.flash .big{margin:0}
 .kw{margin-top:8px;padding:8px 10px;background:#fffdf3;border:1px solid #e8dfc0;border-radius:9px}
 .kwh{font-size:12.5px;font-weight:700;color:#5b4a1e;margin-bottom:4px}
 .kwh em{font-style:normal;font-weight:400;color:var(--muted);margin-left:4px}
@@ -3453,7 +3457,7 @@ const GROUPS = window.EVENT_GROUPS||{};
 
 const KEY="hk_quiz_v1";
 let store=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();
-store.wrong=store.wrong||[]; store.stats=store.stats||{}; store.days=store.days||{}; store.tl=store.tl||{};
+store.wrong=store.wrong||[]; store.stats=store.stats||{}; store.days=store.days||{}; store.tl=store.tl||{}; store.slow=store.slow||[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bumpDay(ok){const d=store.days[today()]||(store.days[today()]=[0,0]);d[0]++;if(ok)d[1]++}
@@ -3475,6 +3479,8 @@ $("#sub").textContent=`한능검 심화 기출(제72~81회)·강의 단서 ${CAR
 const TABS=[["quiz","왕 맞히기"],["tl","연표 칸 넣기"],["dict","단서 사전"],["wrong","오답 노트"],["stat","기록"]];
 let tab="quiz", timer=null, tick=null;
 const AUTO_SEC=5;  // 왕 맞히기: 맞힌 뒤 해설을 보여 주는 시간(초)
+const SLOW_SEC=3;  // 이 시간(초) 넘게 걸려 맞히면 '느린 카드'로 기록
+const FLASH_MS=700; // 빠른 모드: 3초 안에 맞히면 이만큼만 정답을 보여 주고 바로 다음
 function clearAuto(){clearTimeout(timer);clearInterval(tick)}
 const ICON={
   tl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M12 5v3M12 16v3"/></svg>',
@@ -3494,8 +3500,10 @@ function render(){renderNav();({quiz:renderQuiz,tl:renderTL,dict:renderDict,wron
 function sizeChips(cur,attr){return `<span class="lbl">한 세트</span>`+[10,20,30,50].map(z=>`<button class="chip ${cur===z?"on":""}" data-${attr}="${z}">${z}문제</button>`).join("")}
 
 /* ---------- 왕 맞히기 (4지선다) ---------- */
-let Q={eras:new Set(),exams:new Set(EXAMS),onlyWrong:false,onlyImg:false,setOpen:true,size:20,pool:[],pos:0,queue:[],i:0,cur:null,opts:[],answered:false,picked:null,started:false,log:[]};
-function filtered(){return CARDS.filter(c=>Q.exams.has(c.exam)&&(Q.eras.size===0||Q.eras.has(c.era))&&(!Q.onlyWrong||store.wrong.includes(c.id))&&(!Q.onlyImg||c.img))}
+let Q={eras:new Set(),exams:new Set(EXAMS),range:"all",fast:!!store.fast,t0:0,dt:0,onlyImg:false,setOpen:true,size:20,pool:[],pos:0,queue:[],i:0,cur:null,opts:[],answered:false,picked:null,started:false,log:[]};
+function inRange(id){const w=store.wrong.includes(id),s=store.slow.includes(id);return Q.range==="all"||(Q.range==="wrong"&&w)||(Q.range==="slow"&&s)||(Q.range==="weak"&&(w||s))}
+const RANGE_NAME={wrong:"오답만",slow:"느린 것만",weak:"오답+느린 것"};
+function filtered(){return CARDS.filter(c=>Q.exams.has(c.exam)&&(Q.eras.size===0||Q.eras.has(c.era))&&inRange(c.id)&&(!Q.onlyImg||c.img))}
 // 보기 묶음: 같은 나라(시대)끼리 헷갈리게 섞는다
 function grp(l){
   if(/^(고조선|위만 조선)/.test(l))return "고조선";
@@ -3526,17 +3534,18 @@ function makeOptions(c){
 }
 function startQuiz(){Q.pool=shuffle(filtered());Q.pos=0;Q.started=true;Q.setOpen=false;loadSet()}
 function loadSet(){Q.queue=Q.pool.slice(Q.pos,Q.pos+Q.size);Q.i=0;Q.log=[];loadCard()}
-function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.opts=Q.cur?makeOptions(Q.cur):[]}
+function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.opts=Q.cur?makeOptions(Q.cur):[];Q.t0=performance.now();Q.dt=0}
 function renderQuiz(){
   const n=filtered().length;
-  const sum=`${Q.eras.size?[...Q.eras].map(k=>ERAS[k].n).join("·"):"전체 시대"} · ${Q.exams.size===EXAMS.length?"기출 10회+강의":[...Q.exams].map(exLabel).join("·")} · ${Q.size}문제${Q.onlyWrong?" · 오답만":""}${Q.onlyImg?" · 사진만":""}`;
+  const sum=`${Q.eras.size?[...Q.eras].map(k=>ERAS[k].n).join("·"):"전체 시대"} · ${Q.exams.size===EXAMS.length?"기출 10회+강의":[...Q.exams].map(exLabel).join("·")} · ${Q.size}문제${Q.range!=="all"?" · "+RANGE_NAME[Q.range]:""}${Q.fast?" · 빠른 모드":""}${Q.onlyImg?" · 사진만":""}`;
   let html=`<details class="panel setup" id="qset" ${Q.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(sum)} · 카드 ${n}장</span></summary><div class="body">
     <div class="row"><span class="lbl">시대</span><button class="chip ${Q.eras.size===0?"on":""}" data-era="*">전체</button>${ERA_KEYS.map(k=>`<button class="chip ${Q.eras.has(k)?"on":""}" data-era="${k}">${ERAS[k].n}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><span class="lbl">출처</span>${[["all","모두"],["ex","기출만"],["L","강의만"]].map(([k,t])=>`<button class="chip ${exSet()===k?"on":""}" data-exset="${k}">${t}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><span class="lbl">회차</span>${EXAMS.map(e=>`<button class="chip ${Q.exams.has(e)?"on":""}" data-exam="${e}">${exLabel(e)}</button>`).join("")}
-      <span class="lbl" style="margin-left:12px">범위</span><button class="chip ${!Q.onlyWrong?"on":""}" data-w="0">전체</button><button class="chip ${Q.onlyWrong?"on":""}" data-w="1">오답만 (${store.wrong.length})</button>
+      <span class="lbl" style="margin-left:12px">범위</span><button class="chip ${Q.range==="all"?"on":""}" data-w="all">전체</button><button class="chip ${Q.range==="wrong"?"on":""}" data-w="wrong">오답만 (${store.wrong.length})</button><button class="chip ${Q.range==="slow"?"on":""}" data-w="slow">느린 것만 (${store.slow.length})</button><button class="chip ${Q.range==="weak"?"on":""}" data-w="weak">오답+느린 것</button>
       <button class="chip ${Q.onlyImg?"on":""}" data-img="1">사진 문제만</button></div>
     <div class="row" style="margin-top:8px">${sizeChips(Q.size,"size")}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">모드</span><button class="chip ${!Q.fast?"on":""}" data-fast="0">보통</button><button class="chip ${Q.fast?"on":""}" data-fast="1">빠른 모드</button><span class="lbl">${Q.fast?`${SLOW_SEC}초 안에 맞히면 해설 없이 바로 다음 · 느리거나 틀리면 해설`:`맞히면 해설 ${AUTO_SEC}초 뒤 다음`}</span></div>
     <div class="row" style="margin-top:12px"><button class="btn" id="go" ${n?"":"disabled"}>${Q.started?"처음부터 다시 섞기":"시작"}</button><span class="lbl">카드 ${n}장</span></div></div></details>`;
   if(Q.started){
     if(!Q.cur) html+=quizSummary();
@@ -3547,8 +3556,11 @@ function renderQuiz(){
         <div class="q">어느 나라, 어느 왕(정부·시기) 때일까요?</div>`}
         <div class="opts">${Q.opts.map((o,i)=>{let cls="";if(ans){if(o===c.king)cls="right";else if(o===Q.picked)cls="wrong"}
           return `<button class="opt ${cls}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(o)}</button>`}).join("")}</div>`;
-      if(ans){
-        html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(c.king)}</div>
+      const sec=`<span class="sec ${ok&&Q.dt>=SLOW_SEC?"slow":""}">${Q.dt.toFixed(1)}초${ok&&Q.dt>=SLOW_SEC?" · 느림":""}</span>`;
+      if(ans&&ok&&Q.fast&&Q.dt<SLOW_SEC){
+        html+=`<div class="result ok flash"><div class="big">정답 ${esc(c.king)}${sec}</div></div>`;
+      }else if(ans){
+        html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(c.king)}${sec}</div>
           <div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>${kwBox(c.king)}</div>
           <div class="actions"><button class="btn" id="next">다음 ▶</button>${ok?`<span class="auto"><span class="cd">${AUTO_SEC}초 뒤 다음 문제</span> <button class="linkbtn" id="stopauto">멈춤</button></span>`:""}</div>`;
       }
@@ -3562,7 +3574,8 @@ function renderQuiz(){
   app.querySelectorAll("[data-era]").forEach(b=>b.onclick=()=>{const k=b.dataset.era;if(k==="*")Q.eras.clear();else(Q.eras.has(k)?Q.eras.delete(k):Q.eras.add(k));renderQuiz()});
   app.querySelectorAll("[data-exset]").forEach(b=>b.onclick=()=>{const k=b.dataset.exset;Q.exams=new Set(k==="all"?EXAMS:k==="L"?["L"]:EXAMS.filter(e=>e!=="L"));renderQuiz()});
   app.querySelectorAll("[data-exam]").forEach(b=>b.onclick=()=>{const k=b.dataset.exam;if(Q.exams.has(k)&&Q.exams.size>1)Q.exams.delete(k);else Q.exams.add(k);renderQuiz()});
-  app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{Q.onlyWrong=b.dataset.w==="1";renderQuiz()});
+  app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{Q.range=b.dataset.w;renderQuiz()});
+  app.querySelectorAll("[data-fast]").forEach(b=>b.onclick=()=>{Q.fast=b.dataset.fast==="1";store.fast=Q.fast;save();renderQuiz()});
   app.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{Q.onlyImg=!Q.onlyImg;renderQuiz()});
   app.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{Q.size=+b.dataset.size;renderQuiz()});
   const go=$("#go");if(go)go.onclick=()=>{clearAuto();startQuiz();renderQuiz();const p=$("#qp");if(p)p.scrollIntoView({block:"start"})};
@@ -3570,7 +3583,7 @@ function renderQuiz(){
   const nx=$("#next");if(nx)nx.onclick=nextQuiz;
   const sa=$("#stopauto");if(sa)sa.onclick=()=>{clearAuto();const a=document.querySelector("#qp .auto");if(a)a.textContent="자동 넘김 멈춤 — 다 보면 다음을 누르세요"};
   const ns=$("#nextset");if(ns)ns.onclick=()=>{Q.pos+=Q.queue.length;loadSet();renderQuiz()};
-  const rs=$("#reviewset");if(rs)rs.onclick=()=>{const ids=new Set(Q.log.filter(x=>!x.ok).map(x=>x.id));Q.pool=Q.queue.filter(c=>ids.has(c.id));Q.pos=0;loadSet();renderQuiz()};
+  const rs=$("#reviewset");if(rs)rs.onclick=()=>{const ids=new Set(Q.log.filter(x=>!x.ok||x.slow).map(x=>x.id));Q.pool=Q.queue.filter(c=>ids.has(c.id));Q.pos=0;loadSet();renderQuiz()};
 }
 function askInline(btn,msg,yes,fn){
   const box=document.createElement("div");box.className="ask";
@@ -3585,10 +3598,12 @@ function keepInView(top,bottom){
 }
 function pickQuiz(i){
   if(!Q.cur||Q.answered)return;
-  const c=Q.cur;Q.picked=Q.opts[i];Q.answered=true;const ok=Q.picked===c.king;
+  const c=Q.cur;Q.picked=Q.opts[i];Q.answered=true;const ok=Q.picked===c.king;Q.dt=(performance.now()-Q.t0)/1000;const slow=ok&&Q.dt>=SLOW_SEC;
   const st=store.stats[c.era]||(store.stats[c.era]=[0,0]);st[0]++;if(ok)st[1]++;bumpDay(ok);
   if(ok)store.wrong=store.wrong.filter(x=>x!==c.id);else if(!store.wrong.includes(c.id))store.wrong.push(c.id);
-  Q.log.push({id:c.id,ok});save();renderNav();renderQuiz();
+  if(slow){if(!store.slow.includes(c.id))store.slow.push(c.id)}else store.slow=store.slow.filter(x=>x!==c.id);  // 틀리면 오답 노트로 가므로 느린 목록에서는 뺀다
+  Q.log.push({id:c.id,ok,dt:Q.dt,slow});save();renderNav();renderQuiz();
+  if(ok&&Q.fast&&!slow){clearAuto();timer=setTimeout(()=>{if(tab==="quiz"&&Q.cur===c)nextQuiz()},FLASH_MS);return}
   if(ok){clearAuto();let left=AUTO_SEC;
     tick=setInterval(()=>{if(tab!=="quiz"||Q.cur!==c){clearAuto();return}
       left--;if(left<=0){clearAuto();nextQuiz()}else{const cd=document.querySelector("#qp .cd");if(cd)cd.textContent=`${left}초 뒤 다음 문제`}},1000)}
@@ -3597,10 +3612,13 @@ function nextQuiz(){clearAuto();Q.i++;loadCard();renderQuiz()}
 function quizSummary(){
   const L=Q.log,okN=L.filter(x=>x.ok).length,left=Q.pool.length-(Q.pos+Q.queue.length);
   const missed=L.filter(x=>!x.ok).map(x=>BYID[x.id]).filter(Boolean);
-  return `<div class="panel"><b>세트 완료</b> — ${L.length}문제 중 ${okN}개 정답
+  const slowC=L.filter(x=>x.slow).map(x=>BYID[x.id]).filter(Boolean);
+  const okT=L.filter(x=>x.ok&&x.dt).map(x=>x.dt),avg=okT.length?okT.reduce((a,b)=>a+b,0)/okT.length:0;
+  return `<div class="panel"><b>세트 완료</b> — ${L.length}문제 중 ${okN}개 정답${okT.length?` · 맞힌 문제 평균 ${avg.toFixed(1)}초 · ${SLOW_SEC}초 넘은 것 ${slowC.length}개`:""}
     ${missed.length?`<div class="lbl" style="margin-top:8px">틀린 문제 ${missed.length}개</div>`+missed.map(c=>`<div class="item"><div class="big" style="font-size:16px">${esc(c.king)}</div>${pic(c,1)}<div class="t">${marked(c.text)}</div><div class="src">${badge(c.era)} ${whoPath(c)}</div></div>`).join(""):`<div class="lbl" style="margin-top:8px">전부 맞혔습니다.</div>`}
+    ${slowC.length?`<div class="lbl" style="margin-top:8px">맞혔지만 느린 문제 ${slowC.length}개</div>`+slowC.map(c=>`<div class="item"><div class="big" style="font-size:16px">${esc(c.king)} <span class="sec slow">${L.find(x=>x.id===c.id).dt.toFixed(1)}초</span></div>${pic(c,1)}<div class="t">${marked(c.text)}</div><div class="src">${badge(c.era)} ${whoPath(c)}</div></div>`).join(""):""}
     <div class="actions">${left>0?`<button class="btn" id="nextset">다음 ${Math.min(Q.size,left)}문제 (남은 카드 ${left}장)</button>`:`<span class="lbl">이 조건의 카드를 다 풀었습니다.</span>`}
-    <button class="btn ghost" id="reviewset" ${missed.length?"":"disabled"}>틀린 것만 다시</button></div></div>`;
+    <button class="btn ghost" id="reviewset" ${missed.length+slowC.length?"":"disabled"}>틀리거나 느린 것 다시 (${missed.length+slowC.length})</button></div></div>`;
 }
 
 /* ---------- 연표 칸 넣기 ---------- */
@@ -3714,7 +3732,7 @@ function renderWrong(){
     <div class="actions"><button class="btn ghost" data-rm="${c.id}">빼기</button></div></div>`});
   $("#app").innerHTML=html;
   $("#app").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{store.wrong=store.wrong.filter(x=>x!==b.dataset.rm);save();render()});
-  const wq=$("#wq");if(wq)wq.onclick=()=>{Q.onlyWrong=true;Q.eras.clear();tab="quiz";startQuiz();render()};
+  const wq=$("#wq");if(wq)wq.onclick=()=>{Q.range="wrong";Q.eras.clear();tab="quiz";startQuiz();render()};
   const wc=$("#wc");if(wc)wc.onclick=()=>askInline(wc,"오답 노트를 모두 비울까요?","비우기",()=>{store.wrong=[];save();render()});
 }
 
@@ -3724,11 +3742,12 @@ function renderStat(){
   const t=store.days[today()]||[0,0];
   const days=Object.keys(store.days).sort().slice(-7).reverse();
   $("#app").innerHTML=`<div class="panel"><b>오늘</b> ${t[0]}문제 중 ${t[1]}개 정답${t[0]?` (${Math.round(t[1]/t[0]*100)}%)`:""}</div>
+    <div class="panel"><b>느린 카드</b> ${store.slow.length}장 <span class="lbl">— 맞혔지만 ${SLOW_SEC}초 넘게 걸린 카드. 다음에 ${SLOW_SEC}초 안에 맞히면 빠집니다.</span></div>
     <div class="panel"><b>왕 맞히기 — 시대별 정답률</b>${ERA_KEYS.map(k=>bar(ERAS[k].n,store.stats[k]||[0,0],ERAS[k].c)).join("")}</div>
     <div class="panel"><b>연표 칸 넣기 — 구간별 정답률</b>${Object.entries(GROUPS).map(([k,n])=>bar(n,store.tl[k]||[0,0],"#2b4a7a")).join("")}</div>
     <div class="panel"><b>최근 학습일</b>${days.length?days.map(d=>`<div class="stat"><span class="nm">${d}</span><span class="v" style="width:auto;text-align:left">${store.days[d][0]}문제 · 정답 ${store.days[d][1]}개</span></div>`).join(""):`<div class="lbl">아직 기록이 없습니다.</div>`}
     <div class="actions"><button class="btn ghost" id="reset">기록 전부 지우기</button></div></div>`;
-  $("#reset").onclick=()=>askInline($("#reset"),"정답률·오답 노트·학습일 기록을 모두 지울까요?","지우기",()=>{store={wrong:[],stats:{},days:{},tl:{}};save();render()});
+  $("#reset").onclick=()=>askInline($("#reset"),"정답률·오답 노트·느린 카드·학습일 기록을 모두 지울까요?","지우기",()=>{store={wrong:[],stats:{},days:{},tl:{},slow:[],fast:store.fast};save();render()});
 }
 render();
 </script>
