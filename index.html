@@ -76,6 +76,10 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .sec.slow{color:var(--bad)}
 .result.flash{padding:8px 12px}
 .result.flash .big{margin:0}
+.clue.kwq{font-family:inherit;font-weight:700;font-size:21px;padding:14px 2px}
+.opt.kwopt{font-size:14.5px;grid-column:1/-1}
+.opt .own{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.kwl span.hl{background:var(--mark);border-color:#e0c050;font-weight:700}
 .qb{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:6px;line-height:19px;vertical-align:1px}
 .qb.rev{background:#fff0e3;color:#c2570a}.qb.rt{background:#e6eefc;color:#2b5bb8}.qb.ag{background:#f3efe4;color:#7a6a3a}
 .agl{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:1px 0 2px}.agl.agup{color:var(--bad)}.agl.agdn{color:var(--ok)}
@@ -3424,7 +3428,7 @@ var MASK_ALIAS = {
   "고려 태조": ["왕건"], "조선 태조": ["이성계"], "신라 무열왕": ["김춘추", "태종 무열왕"], "조선 세조": ["수양대군", "수양 대군"],
   "후백제 견훤": ["견훤"], "후고구려 궁예": ["궁예"], "조선 고종(흥선 대원군 집권기)": ["흥선 대원군", "대원군"],
   "통일 신라 문무왕": ["문무 대왕"], "고조선 단군왕검(건국)": ["단군왕검", "단군"],
-  "고구려 동명왕": ["주몽"], "고구려 광개토 대왕": ["광개토왕"],
+  "고구려 동명왕": ["주몽"], "고구려 광개토 대왕": ["광개토왕"], "가야(특정 왕 없음)": ["금관가야", "대가야"],
   "이승만 정부": ["우남", "이 대통령"], "박정희 정부": ["박 대통령"], "전두환 정부": ["전 대통령"],
   "김영삼 정부": ["문민정부"], "노무현 정부": ["참여 정부"], "김대중 정부": ["국민의 정부"],
   "대한제국 고종": ["대한국", "대황제"], "대한제국 순종": ["대한국", "대황제"]
@@ -3497,12 +3501,27 @@ const CARDS = RAW.map(a=>{const h=hash(a[0]+a[3]+(a[6]||""));return {src:a[0],ex
 const BYID = Object.fromEntries(CARDS.map(c=>[c.id,c]));
 const LNOTE = window.LABEL_NOTES||{};
 // 정답 라벨(왕·정부·시기)의 핵심 키워드 상자
-function kwBox(label,open){const n=LNOTE[label];if(!n)return "";
-  return `<div class="kw"><div class="kwh">${esc(label)} 핵심 <em>${esc(n[0])}</em></div><div class="kwl">${n[1].split(" · ").map(k=>`<span>${esc(k)}</span>`).join("")}</div></div>`}
+function kwBox(label,hl){const n=LNOTE[label];if(!n)return "";
+  return `<div class="kw"><div class="kwh">${esc(label)} 핵심 <em>${esc(n[0])}</em></div><div class="kwl">${n[1].split(" · ").map(k=>`<span${hl&&k.trim()===hl?' class="hl"':""}>${esc(k)}</span>`).join("")}</div></div>`}
 const LABELS = window.LABELS||[];
 const LAB = new Map(LABELS.map(m=>[m.l,m]));
 const EVENTS = (window.EVENTS||[]).map(e=>({y:e[0],t:e[1],k:e[2],g:e[3]}));
 const GROUPS = window.EVENT_GROUPS||{};
+// 키워드 문제: 라벨별 핵심 키워드(label-notes.js)로 만든다. K = 키워드 → 왕, R = 왕 → 키워드
+const LABEL_ERA=(()=>{const m={};CARDS.forEach(c=>{const x=m[c.king]||(m[c.king]={});x[c.era]=(x[c.era]||0)+1});
+  const o={};for(const k in m)o[k]=Object.entries(m[k]).sort((a,b)=>b[1]-a[1])[0][0];return o})();
+// 괄호 속 연도만 지운다(예: '우산국 복속(이사부, 512)' → '우산국 복속(이사부)')
+const YR=/(기원전\s*)?\d{3,4}(\s*[.~·\-–]\s*\d{1,4})*(년대?|년)?(?![\d가-힣])/g;
+const stripYears=t=>t.replace(/\(([^()]*)\)/g,(all,inner)=>{const keep=inner.split(/\s*,\s*/).map(x=>x.replace(YR,"").replace(/\s{2,}/g," ").trim()).filter(x=>x&&!/^[.~·\-–\s]+$/.test(x));return keep.length?`(${keep.join(", ")})`:""}).replace(YR,"").replace(/\s{2,}/g," ").replace(/\s+([,)])/g,"$1").trim();
+const kwList=l=>((LNOTE[l]||[])[1]||"").split(" · ").map(x=>x.trim()).filter(Boolean);
+const KW_ITEMS=[],REV_ITEMS=[];
+Object.keys(LNOTE).forEach(l=>{const m=LAB.get(l),era=LABEL_ERA[l];if(!m||!era)return;
+  kwList(l).forEach(k=>KW_ITEMS.push({id:"K:"+hash(l+"|"+k),kind:"K",era,king:l,kw:k,text:k,note:`${l} · ${LNOTE[l][0]}`,who:l,src:"키워드",img:""}));
+  if(m.type==="king"&&kwList(l).length>=2)REV_ITEMS.push({id:"R:"+l,kind:"R",era,king:l,text:l,note:LNOTE[l][0],who:l,src:"키워드",img:""})});
+const ALL_ITEMS=CARDS.concat(KW_ITEMS,REV_ITEMS);
+const ALLBYID=Object.fromEntries(ALL_ITEMS.map(c=>[c.id,c]));
+const KINDS=[["C","지문"],["K","키워드 → 왕"],["R","왕 → 키워드"],["A","모두 섞기"]];
+const KIND_NAME=Object.fromEntries(KINDS);
 
 const KEY="hk_quiz_v1";
 const isObj=o=>o&&typeof o==="object"&&!Array.isArray(o);
@@ -3561,12 +3580,12 @@ function applyAnswer(id,res){
 }
 // 오늘 출현일이 된 카드: 밀린 날짜 먼저, 같은 날이면 어그로 높은 것 먼저
 function dueCards(list){
-  const t=today();return (list||CARDS).filter(c=>{const s=store.cs[c.id];return s&&s.due&&s.due<=t})
+  const t=today();return (list||ALL_ITEMS).filter(c=>{const s=store.cs[c.id];return s&&s.due&&s.due<=t})
     .sort((a,b)=>{const x=store.cs[a.id],y=store.cs[b.id];return x.due!==y.due?(x.due<y.due?-1:1):(y.ag-x.ag)||Math.random()-.5});
 }
 function retestPick(n){
   const t=today(),cand=[];
-  Object.keys(store.cs).forEach(id=>{const s=store.cs[id];if(!BYID[id]||isPending(id)||s.r+s.w===0)return;
+  Object.keys(store.cs).forEach(id=>{const s=store.cs[id];if(!ALLBYID[id]||isPending(id)||s.r+s.w===0)return;
     const age=s.ls?dayDiff(s.ls,t):14;if(age<RT_MIN_AGE)return;
     cand.push({id,k:Math.pow(Math.random(),1/(1+2*s.w+Math.min(age,30)/7))})});
   return cand.sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.id);
@@ -3575,7 +3594,7 @@ function retestPick(n){
 function todayRetest(){
   const t=today();
   if(store.rt.date!==t){store.rt={date:t,ids:retestPick(RT_PER_DAY)};save()}
-  return store.rt.ids.map(id=>BYID[id]).filter(c=>c&&!isPending(c.id)&&(store.cs[c.id]||{}).ls!==t);
+  return store.rt.ids.map(id=>ALLBYID[id]).filter(c=>c&&!isPending(c.id)&&(store.cs[c.id]||{}).ls!==t);
 }
 function agLine(r){
   const cls=r.b>r.a?"agup":r.b<r.a?"agdn":"";
@@ -3590,7 +3609,7 @@ const marked=t=>esc(t).replace(/⟦(.+?)⟧/g,"<mark>$1</mark>");
 const badge=k=>`<span class="badge" style="background:${ERAS[k].c}">${ERAS[k].n}</span>`;
 const pic=(c,sm,lazy)=>c.img&&IMGS[c.img]?`<img class="pic${sm?" sm":""}" src="${IMGS[c.img]}" alt="문제 사진"${lazy?' loading="lazy"':""}>`:"";
 const yr=y=>y<0?`기원전 ${-y}`:`${y}`;
-function examName(src){const [e,n]=src.split("-");return e==="L"?`강의 슬라이드 ${n}`:`제${e}회 ${n}번`}
+function examName(src){if(!src.includes("-"))return src;const [e,n]=src.split("-");return e==="L"?`강의 슬라이드 ${n}`:`제${e}회 ${n}번`}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function whoPath(c){const i=c.who.indexOf(" · ");return i<0?esc(c.who):`${esc(c.who.slice(0,i))}<span class="arrow">›</span>${esc(c.who.slice(i+3))}`}
 
@@ -3599,7 +3618,14 @@ $("#sub").textContent=`한능검 심화 기출(제72~81회)·강의 단서 ${CAR
 /* ---------- 탭 ---------- */
 let tab="quiz", timer=null, tick=null;
 const AUTO_SEC=5;  // 왕 맞히기: 맞힌 뒤 해설을 보여 주는 시간(초)
-const SLOW_SEC=3;  // 이 시간(초) 이상 걸려 맞히면 '느림'(어그로 +1)
+// 느림 기준(초): 지문이 길수록 길게. 기본 3초 + 글자당 0.1초(사진 +2초), 4~20초. '넉넉/보통/빡빡'으로 배수 조절.
+// 글자당 0.1초(초당 10자 읽기)는 출발값이고 근거 자료가 있는 값이 아니다.
+const SLOW_LV=[["easy","넉넉",1.4],["norm","보통",1],["hard","빡빡",0.7]];
+function limitFor(c,opts){const m=(SLOW_LV.find(x=>x[0]===Q.slowLv)||SLOW_LV[1])[2];let s;
+  if(c.kind==="K")s=3+stripYears(c.kw).length*0.1;
+  else if(c.kind==="R")s=3+(opts||[]).join("").length*0.08;
+  else s=3+c.text.replace(/[⟦⟧]/g,"").length*0.1+(c.img?2:0);
+  return Math.round(Math.min(20,Math.max(4,s))*m*10)/10}
 const FLASH_MS=700; // 빠른 모드: 빨리 맞히면 이만큼만 정답을 보여 주고 바로 다음
 const TL_SEC=3;     // 연표 칸: 맞힌 뒤 다음 문제까지(초)
 function clearAuto(){clearTimeout(timer);clearInterval(tick);timer=tick=null}
@@ -3622,7 +3648,7 @@ function render(){renderNav();({quiz:renderQuiz,tl:renderTL,dict:renderDict,wron
 function sizeChips(cur,attr){return `<span class="lbl">한 세트</span>`+[10,20,30,50].map(z=>`<button class="chip ${cur===z?"on":""}" data-${attr}="${z}">${z}문제</button>`).join("")}
 
 /* ---------- 왕 맞히기 (4지선다) ---------- */
-let Q={eras:new Set(),exams:new Set(EXAMS),range:"all",fast:!!store.fast,hide:!!store.hideOpts,onlyImg:false,setOpen:true,size:20,
+let Q={kind:["C","K","R","A"].includes(store.qkind)?store.qkind:"C",slowLv:store.slowLv||"norm",lim:5,ans:null,kq:null,eras:new Set(),exams:new Set(EXAMS),range:"all",fast:!!store.fast,hide:!!store.hideOpts,onlyImg:false,setOpen:true,size:20,
   base:[],pool:[],pos:0,used:new Set(),queue:[],tags:{},i:0,cur:null,opts:[],answered:false,picked:null,started:false,log:[],review:false,
   t0:0,hidAt:0,dt:0,shown:false,flash:false,left:null,paused:false,ag:null};
 const RANGES=[["all","전체"],["due","오늘 복습"],["ag","어그로 높은 순"],["wrong","마지막에 틀림"],["slow","마지막에 느림"]];
@@ -3630,8 +3656,22 @@ const RANGE_NAME=Object.fromEntries(RANGES);
 function inRange(id){const s=store.cs[id];switch(Q.range){
   case "due":return isDue(id);case "ag":return agOf(id)>0;
   case "wrong":return !!(s&&s.lr==="w");case "slow":return !!(s&&s.lr==="s");default:return true}}
-function rangeCount(k){return CARDS.filter(c=>{const s=store.cs[c.id];return k==="due"?isDue(c.id):k==="ag"?agOf(c.id)>0:k==="wrong"?s&&s.lr==="w":k==="slow"?s&&s.lr==="s":true}).length}
-function filtered(){return CARDS.filter(c=>Q.exams.has(c.exam)&&(Q.eras.size===0||Q.eras.has(c.era))&&inRange(c.id)&&(!Q.onlyImg||c.img))}
+function kindItems(){return Q.kind==="K"?KW_ITEMS:Q.kind==="R"?REV_ITEMS:Q.kind==="A"?ALL_ITEMS:CARDS}
+function rangeCount(k){return kindItems().filter(c=>{const s=store.cs[c.id];return k==="due"?isDue(c.id):k==="ag"?agOf(c.id)>0:k==="wrong"?s&&s.lr==="w":k==="slow"?s&&s.lr==="s":true}).length}
+function filtered(){return kindItems().filter(c=>(c.kind?Q.kind!=="C"&&!Q.onlyImg:Q.exams.has(c.exam)&&(!Q.onlyImg||c.img))&&(Q.eras.size===0||Q.eras.has(c.era))&&inRange(c.id))}
+// 왕 → 키워드: 정답 키워드 1개 + 가까운 다른 왕의 키워드 3개(정답 왕의 키워드와 겹치는 말은 뺀다)
+const kwHead=k=>stripYears(k).replace(/^[『「‘'"]/,"").split(/[\s(『「·]/)[0];
+function makeKwQ(l){
+  const mine=kwList(l),ans=mine[Math.floor(Math.random()*mine.length)],me=LAB.get(l);
+  const heads=mine.map(kwHead).filter(h=>h.length>=2);
+  const clash=k=>{const h=kwHead(k);return heads.includes(h)||mine.some(x=>h.length>=2&&x.includes(h))||heads.some(x=>k.includes(x))};
+  const near=LABELS.filter(m=>m.l!==me.l&&m.type==="king"&&kwList(m.l).length)
+    .map(m=>({m,d:Math.abs(m.key-me.key)+(grp(m.l)===grp(l)?0:400)+Math.random()*8})).sort((a,b)=>a.d-b.d).slice(0,7).map(x=>x.m);
+  const opts=[{t:ans,l}];
+  for(const m of shuffle(near)){if(opts.length===4)break;const k=shuffle(kwList(m.l)).find(k=>!clash(k)&&!opts.some(o=>o.t===k));if(k)opts.push({t:k,l:m.l})}
+  const all=shuffle(opts);return {ans,opts:all.map(o=>o.t),own:Object.fromEntries(all.map(o=>[o.t,o.l]))};
+}
+const optText=(o,ans)=>Q.kq?(ans?esc(o):plain(maskText(stripYears(o),Q.kq.own[o]))):esc(o);
 // 보기 묶음: 같은 나라(시대)끼리 헷갈리게 섞는다
 function grp(l){
   if(/^(고조선|위만 조선)/.test(l))return "고조선";
@@ -3682,7 +3722,9 @@ function loadSet(){
   Q.queue=front.concat(rest);Q.queue.forEach(c=>Q.used.add(c.id));Q.i=0;Q.log=[];Q.review=false;loadCard();
 }
 function poolLeft(){let k=0;for(let j=Q.pos;j<Q.pool.length;j++)if(!Q.used.has(Q.pool[j].id))k++;return k}
-function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.opts=Q.cur?makeOptions(Q.cur):[];
+function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.kq=null;
+  if(Q.cur&&Q.cur.kind==="R"){Q.kq=makeKwQ(Q.cur.king);Q.opts=Q.kq.opts;Q.ans=Q.kq.ans}else{Q.opts=Q.cur?makeOptions(Q.cur):[];Q.ans=Q.cur?Q.cur.king:null}
+  Q.lim=Q.cur?limitFor(Q.cur,Q.opts):5;
   Q.t0=0;Q.hidAt=0;Q.dt=0;Q.shown=!Q.hide;Q.flash=false;Q.left=null;Q.paused=false;Q.ag=null}
 function cardTag(c){
   const s=store.cs[c.id];
@@ -3699,38 +3741,45 @@ document.addEventListener("visibilitychange",()=>{
 });
 function renderQuiz(){
   const n=filtered().length;
-  const sum=`${Q.eras.size?[...Q.eras].map(k=>ERAS[k].n).join("·"):"전체 시대"} · ${Q.exams.size===EXAMS.length?"기출 10회+강의":[...Q.exams].map(exLabel).join("·")} · ${Q.size}문제${Q.range!=="all"?" · "+RANGE_NAME[Q.range]:""}${Q.fast?" · 빠른 모드":""}${Q.hide?" · 보기 가림":""}${Q.onlyImg?" · 사진만":""}`;
+  const sum=`${KIND_NAME[Q.kind]} · ${Q.eras.size?[...Q.eras].map(k=>ERAS[k].n).join("·"):"전체 시대"} · ${Q.exams.size===EXAMS.length?"기출 10회+강의":[...Q.exams].map(exLabel).join("·")} · ${Q.size}문제${Q.range!=="all"?" · "+RANGE_NAME[Q.range]:""}${Q.fast?" · 빠른 모드":""}${Q.hide?" · 보기 가림":""}${Q.onlyImg?" · 사진만":""}`;
+  const isC=Q.kind==="C"||Q.kind==="A";
   let html=`<details class="panel setup" id="qset" ${Q.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(sum)} · 카드 ${n}장</span></summary><div class="body">
-    <div class="row"><span class="lbl">시대</span><button class="chip ${Q.eras.size===0?"on":""}" data-era="*">전체</button>${ERA_KEYS.map(k=>`<button class="chip ${Q.eras.has(k)?"on":""}" data-era="${k}">${ERAS[k].n}</button>`).join("")}</div>
-    <div class="row" style="margin-top:8px"><span class="lbl">출처</span>${[["all","모두"],["ex","기출만"],["L","강의만"]].map(([k,t])=>`<button class="chip ${exSet()===k?"on":""}" data-exset="${k}">${t}</button>`).join("")}
+    <div class="row"><span class="lbl">종류</span>${KINDS.map(([k,t])=>`<button class="chip ${Q.kind===k?"on":""}" data-kind="${k}">${t}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">시대</span><button class="chip ${Q.eras.size===0?"on":""}" data-era="*">전체</button>${ERA_KEYS.map(k=>`<button class="chip ${Q.eras.has(k)?"on":""}" data-era="${k}">${ERAS[k].n}</button>`).join("")}</div>
+    ${isC?`<div class="row" style="margin-top:8px"><span class="lbl">출처</span>${[["all","모두"],["ex","기출만"],["L","강의만"]].map(([k,t])=>`<button class="chip ${exSet()===k?"on":""}" data-exset="${k}">${t}</button>`).join("")}
       <button class="chip ${Q.onlyImg?"on":""}" data-img="1">사진 문제만</button></div>
-    <div class="row" style="margin-top:8px"><span class="lbl">회차</span>${EXAMS.map(e=>`<button class="chip ${Q.exams.has(e)?"on":""}" data-exam="${e}">${exLabel(e)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">회차</span>${EXAMS.map(e=>`<button class="chip ${Q.exams.has(e)?"on":""}" data-exam="${e}">${exLabel(e)}</button>`).join("")}</div>`:`<div class="lbl" style="margin-top:6px">${Q.kind==="K"?`핵심 키워드 ${KW_ITEMS.length}개를 보고 나라·왕(정부·시기)을 고릅니다.`:`왕(정부) ${REV_ITEMS.length}명마다 그 왕의 키워드 1개와 가까운 다른 왕의 키워드 3개 중에서 고릅니다.`} 키워드는 일반 지식으로 정리한 것(교재 대조 안 함).</div>`}
     <div class="row" style="margin-top:8px"><span class="lbl">범위</span>${RANGES.map(([k,t])=>`<button class="chip ${Q.range===k?"on":""}" data-w="${k}">${t}${k==="all"?"":` (${rangeCount(k)})`}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px">${sizeChips(Q.size,"size")}</div>
     <div class="row" style="margin-top:8px"><span class="lbl">모드</span><button class="chip ${!Q.fast?"on":""}" data-fast="0">보통</button><button class="chip ${Q.fast?"on":""}" data-fast="1">빠른 모드</button>
-      <span class="lbl" style="margin-left:8px">보기</span><button class="chip ${!Q.hide?"on":""}" data-hide="0">바로 보기</button><button class="chip ${Q.hide?"on":""}" data-hide="1">가리고 먼저 떠올리기</button></div>
-    <div class="lbl" style="margin-top:6px">${Q.fast?`빠른 모드: ${SLOW_SEC}초 안에 맞히면 해설 없이 바로 다음 · 느리거나 틀리면 해설.`:`맞히면 해설 ${AUTO_SEC}초 뒤 다음.`} ${Q.range==="all"?`세트 앞쪽에 오늘 복습(최대 ${Math.ceil(Q.size*SET_DUE)}장)·재확인(최대 ${Math.max(1,Math.round(Q.size*SET_RT))}장) 카드를 섞습니다.`:""}</div>
+      <span class="lbl" style="margin-left:8px">느림 기준</span>${SLOW_LV.map(([k,t])=>`<button class="chip ${Q.slowLv===k?"on":""}" data-slow="${k}">${t}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">보기</span><button class="chip ${!Q.hide?"on":""}" data-hide="0">바로 보기</button><button class="chip ${Q.hide?"on":""}" data-hide="1">가리고 먼저 떠올리기</button></div>
+    <div class="lbl" style="margin-top:6px">느림 기준은 지문 길이에 맞춰 문제마다 다릅니다(짧은 지문 약 5초, 긴 지문 최대 20초${Q.slowLv!=="norm"?`, ×${SLOW_LV.find(x=>x[0]===Q.slowLv)[2]}`:""}). ${Q.fast?`빠른 모드: 기준 안에 맞히면 해설 없이 바로 다음 · 느리거나 틀리면 해설.`:`맞히면 해설 ${AUTO_SEC}초 뒤 다음.`} ${Q.range==="all"?`세트 앞쪽에 오늘 복습(최대 ${Math.ceil(Q.size*SET_DUE)}장)·재확인(최대 ${Math.max(1,Math.round(Q.size*SET_RT))}장) 카드를 섞습니다.`:""}</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="go" ${n?"":"disabled"}>${Q.started?"처음부터 다시 섞기":"시작"}</button><span class="lbl">카드 ${n}장 · 오늘 복습 ${dueCards().length}장</span></div></div></details>`;
   if(Q.started){
     if(!Q.cur) html+=quizSummary();
     else{
-      const c=Q.cur, ans=Q.answered, ok=ans&&Q.picked===c.king;
+      const c=Q.cur, ans=Q.answered, ok=ans&&Q.picked===Q.ans;
       html+=`<div class="panel" id="qp"><div class="meta"><span>${Q.i+1} / ${Q.queue.length}${Q.review?" · 다시 풀기":""} ${cardTag(c)}</span><span>${ans?examName(c.src):""}</span></div>
-        ${pic(c)}${c.img?`<div class="q">${ans?marked(c.text):plain(maskText(c.text,c.king))}</div>`:`<div class="clue">${ans?marked(c.text):plain(maskText(c.text,c.king))}</div>
-        <div class="q">어느 나라, 어느 왕(정부·시기) 때일까요?</div>`}`;
+        ${c.kind==="K"?`<div class="clue kwq">${ans?esc(c.kw):plain(maskText(stripYears(c.kw),c.king))}</div><div class="q">이 키워드는 어느 나라, 어느 왕(정부·시기) 때일까요?</div>`
+         :c.kind==="R"?`<div class="clue kwq">${esc(c.king)}</div><div class="q">이 왕(정부·시기)과 관련된 것은?</div>`
+         :`${pic(c)}${c.img?`<div class="q">${ans?marked(c.text):plain(maskText(c.text,c.king))}</div>`:`<div class="clue">${ans?marked(c.text):plain(maskText(c.text,c.king))}</div>
+        <div class="q">어느 나라, 어느 왕(정부·시기) 때일까요?</div>`}`}`;
       if(!Q.shown&&!ans) html+=`<button class="btn reveal" id="reveal">보기 열기 <small>— 머릿속으로 먼저 떠올린 뒤</small></button>`;
-      else html+=`<div class="opts">${Q.opts.map((o,i)=>{let cls="";if(ans){if(o===c.king)cls="right";else if(o===Q.picked)cls="wrong"}
-          return `<button class="opt ${cls}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(o)}</button>`}).join("")}</div>`;
-      const slow=ok&&Q.dt>=SLOW_SEC;
-      const sec=`<span class="sec ${slow?"slow":""}">${Q.dt.toFixed(1)}초${slow?" · 느림":""}</span>`;
+      else html+=`<div class="opts">${Q.opts.map((o,i)=>{let cls="";if(ans){if(o===Q.ans)cls="right";else if(o===Q.picked)cls="wrong"}
+          return `<button class="opt ${cls}${Q.kq?" kwopt":""}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${optText(o,ans)}${ans&&Q.kq&&o!==Q.ans?`<small class="own">${esc(Q.kq.own[o])}</small>`:""}</button>`}).join("")}</div>`;
+      const slow=ok&&Q.dt>=Q.lim;
+      const sec=`<span class="sec ${slow?"slow":""}">${Q.dt.toFixed(1)}초 / 기준 ${Q.lim}초${slow?" · 느림":""}</span>`;
+      const head=c.kind==="R"?Q.ans:c.king;
       if(ans&&Q.flash){
-        html+=`<div class="result ok flash"><div class="big">정답 ${esc(c.king)}${sec}</div>${Q.ag?agLine(Q.ag):""}</div>
+        html+=`<div class="result ok flash"><div class="big">정답 ${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}</div>
           <div class="actions"><button class="btn ghost" id="next">다음 ▶</button></div>`;
       }else if(ans){
         const cd=Q.paused?`<span class="auto">자동 넘김 멈춤 — 다 보면 다음을 누르세요</span>`
           :Q.left!=null?`<span class="auto"><span class="cd">${Q.left}초 뒤 다음 문제</span> <button class="linkbtn" id="stopauto">멈춤</button></span>`:"";
-        html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(c.king)}${sec}</div>${Q.ag?agLine(Q.ag):""}
-          <div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>${kwBox(c.king)}</div>
+        html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}
+          ${c.kind?`<div class="path">${badge(c.era)} ${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}`
+            :`<div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>`}${kwBox(c.king,c.kind?Q.ans&&c.kind==="R"?Q.ans:c.kw:null)}</div>
           <div class="actions"><button class="btn" id="next">다음 ▶</button>${cd}</div>`;
       }
       html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~4 선택 · Enter 다음</div></div>`;
@@ -3744,6 +3793,8 @@ function renderQuiz(){
   app.querySelectorAll("[data-exset]").forEach(b=>b.onclick=()=>{const k=b.dataset.exset;Q.exams=new Set(k==="all"?EXAMS:k==="L"?["L"]:EXAMS.filter(e=>e!=="L"));renderQuiz()});
   app.querySelectorAll("[data-exam]").forEach(b=>b.onclick=()=>{const k=b.dataset.exam;if(Q.exams.has(k)&&Q.exams.size>1)Q.exams.delete(k);else Q.exams.add(k);renderQuiz()});
   app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{Q.range=b.dataset.w;renderQuiz()});
+  app.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{Q.kind=b.dataset.kind;store.qkind=Q.kind;save();renderQuiz()});
+  app.querySelectorAll("[data-slow]").forEach(b=>b.onclick=()=>{Q.slowLv=b.dataset.slow;store.slowLv=Q.slowLv;save();if(Q.cur&&!Q.answered)Q.lim=limitFor(Q.cur,Q.opts);renderQuiz()});
   app.querySelectorAll("[data-fast]").forEach(b=>b.onclick=()=>{Q.fast=b.dataset.fast==="1";store.fast=Q.fast;save();renderQuiz()});
   app.querySelectorAll("[data-hide]").forEach(b=>b.onclick=()=>{Q.hide=b.dataset.hide==="1";store.hideOpts=Q.hide;save();if(Q.cur&&!Q.answered&&!Q.hide)Q.shown=true;renderQuiz()});
   app.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{Q.onlyImg=!Q.onlyImg;renderQuiz()});
@@ -3775,9 +3826,9 @@ function keepInView(top,bottom){
 }
 function pickQuiz(i){
   if(!Q.cur||Q.answered||!Q.shown)return;
-  const c=Q.cur;startClock();Q.picked=Q.opts[i];Q.answered=true;const ok=Q.picked===c.king;
-  Q.dt=(performance.now()-Q.t0)/1000;const slow=ok&&Q.dt>=SLOW_SEC;
-  const st=store.stats[c.era]||(store.stats[c.era]=[0,0]);st[0]++;if(ok)st[1]++;bumpDay(ok);
+  const c=Q.cur;startClock();Q.picked=Q.opts[i];Q.answered=true;const ok=Q.picked===Q.ans;
+  Q.dt=(performance.now()-Q.t0)/1000;const slow=ok&&Q.dt>=Q.lim;
+  if(!c.kind){const st=store.stats[c.era]||(store.stats[c.era]=[0,0]);st[0]++;if(ok)st[1]++}else{const k=store.kws||(store.kws={});const st=k[c.kind]||(k[c.kind]=[0,0]);st[0]++;if(ok)st[1]++}bumpDay(ok);
   Q.ag=applyAnswer(c.id,!ok?"w":slow?"s":"ok");
   Q.log.push({id:c.id,ok,dt:Q.dt,slow});save();
   clearAuto();
@@ -3790,11 +3841,11 @@ function pickQuiz(i){
 function nextQuiz(){clearAuto();Q.i++;loadCard();renderQuiz()}
 function quizSummary(){
   const L=Q.log,okN=L.filter(x=>x.ok).length,left=poolLeft();
-  const missed=L.filter(x=>!x.ok).map(x=>BYID[x.id]).filter(Boolean);
-  const slowC=L.filter(x=>x.slow).map(x=>BYID[x.id]).filter(Boolean);
+  const missed=L.filter(x=>!x.ok).map(x=>ALLBYID[x.id]).filter(Boolean);
+  const slowC=L.filter(x=>x.slow).map(x=>ALLBYID[x.id]).filter(Boolean);
   const okT=L.filter(x=>x.ok&&x.dt).map(x=>x.dt),avg=okT.length?okT.reduce((a,b)=>a+b,0)/okT.length:0;
-  const item=(c,extra)=>`<div class="item"><div class="big" style="font-size:16px">${esc(c.king)} ${extra||""}</div>${pic(c,1)}<div class="t">${marked(c.text)}</div><div class="src">${badge(c.era)} ${whoPath(c)} · 어그로 ${agOf(c.id)}</div></div>`;
-  return `<div class="panel"><b>세트 완료</b> — ${L.length}문제 중 ${okN}개 정답${okT.length?` · 맞힌 문제 평균 ${avg.toFixed(1)}초 · ${SLOW_SEC}초 넘은 것 ${slowC.length}개`:""}
+  const item=(c,extra)=>`<div class="item"><div class="big" style="font-size:16px">${esc(c.king)} ${extra||""}</div>${pic(c,1)}<div class="t">${c.kind==="R"?"왕 → 키워드 문제":marked(c.text)}</div><div class="src">${badge(c.era)} ${c.kind?KIND_NAME[c.kind]:whoPath(c)} · 어그로 ${agOf(c.id)}</div>${c.kind?kwBox(c.king,c.kw):""}</div>`;
+  return `<div class="panel"><b>세트 완료</b> — ${L.length}문제 중 ${okN}개 정답${okT.length?` · 맞힌 문제 평균 ${avg.toFixed(1)}초 · 기준 넘은 것 ${slowC.length}개`:""}
     ${missed.length?`<div class="lbl" style="margin-top:8px">틀린 문제 ${missed.length}개</div>`+missed.map(c=>item(c)).join(""):`<div class="lbl" style="margin-top:8px">전부 맞혔습니다.</div>`}
     ${slowC.length?`<div class="lbl" style="margin-top:8px">맞혔지만 느린 문제 ${slowC.length}개</div>`+slowC.map(c=>item(c,`<span class="sec slow">${L.find(x=>x.id===c.id).dt.toFixed(1)}초</span>`)).join(""):""}
     <div class="actions">${left>0?`<button class="btn" id="nextset">다음 ${Math.min(Q.size,left)}문제 (남은 카드 ${left}장)</button>`:`<span class="lbl">이 조건의 카드를 다 풀었습니다.</span>`}
@@ -3926,21 +3977,21 @@ function dictResults(){
 /* ---------- 오답 노트 (어그로 높은 순) ---------- */
 let W={all:false};
 function renderWrong(){
-  const pool=CARDS.filter(c=>isPending(c.id));
+  const pool=ALL_ITEMS.filter(c=>isPending(c.id));
   let hi=0,mid=0,lo=0;pool.forEach(c=>{const a=agOf(c.id);if(a>=7)hi++;else if(a>=4)mid++;else if(a>=1)lo++});
   const ranked=pool.map(c=>({c,k:agOf(c.id)+(isDue(c.id)?.5:0)})).sort((a,b)=>b.k-a.k).map(x=>x.c);
   const due=dueCards().length,show=W.all?ranked:ranked.slice(0,30);
   let html=`<div class="panel aghero"><div class="lbl" style="color:inherit;opacity:.85">어그로가 남은 카드 (틀림·느림)</div><div class="agbig">${pool.length}장</div>
     <div>높음(7~10) ${hi} · 중간(4~6) ${mid} · 낮음(1~3) ${lo} · 오늘 복습 ${due}</div></div>
     <div class="panel"><div class="row"><button class="btn" id="wdue" ${due?"":"disabled"}>오늘 복습 풀기 (${due})</button><button class="btn ghost" id="wag" ${pool.length?"":"disabled"}>어그로 높은 순 풀기</button></div>
-    <div class="lbl" style="margin-top:6px">틀리면 +${AG_WRONG}, 맞혔지만 ${SLOW_SEC}초 넘으면 +${AG_SLOW}, 빨리 맞히면 −1. 출현일에 세 번 연속 맞히고 어그로 0이면 졸업합니다. 줄을 누르면 카드가 펼쳐집니다.</div></div>`;
+    <div class="lbl" style="margin-top:6px">틀리면 +${AG_WRONG}, 맞혔지만 느림 기준(지문 길이에 따라 4~20초)을 넘으면 +${AG_SLOW}, 빨리 맞히면 −1. 출현일에 세 번 연속 맞히고 어그로 0이면 졸업합니다. 줄을 누르면 카드가 펼쳐집니다.</div></div>`;
   if(!pool.length)html+=`<div class="panel empty">어그로가 남은 카드가 없습니다.</div>`;
   else html+=`<div class="panel tight">${show.map(c=>{const s=store.cs[c.id],a=s.ag||0;
-    return `<details class="agd"><summary class="agrow"><span class="w"><b>${esc(c.king)}</b><span>${esc(c.text.replace(/[⟦⟧]/g,"").slice(0,38))}${c.text.length>38?"…":""}</span><span class="sm">틀림 ${s.w} · 맞힘 ${s.r}${s.due?` · 다음 ${mmdd(s.due)}`:""}</span></span><span class="meter"><i style="width:${a*10}%"></i></span><span class="v">${a}</span></summary>
-      <div class="item">${pic(c,1,1)}<div class="t">${marked(c.text)}</div><div class="src">${badge(c.era)} ${whoPath(c)} · ${esc(c.note)} · ${examName(c.src)}</div>${kwBox(c.king)}</div></details>`}).join("")}
+    return `<details class="agd"><summary class="agrow"><span class="w"><b>${esc(c.king)}</b><span>${c.kind?`[${KIND_NAME[c.kind]}] `:""}${c.kind==="R"?"키워드 고르기":esc(c.text.replace(/[⟦⟧]/g,"").slice(0,38))}${c.text.length>38?"…":""}</span><span class="sm">틀림 ${s.w} · 맞힘 ${s.r}${s.due?` · 다음 ${mmdd(s.due)}`:""}</span></span><span class="meter"><i style="width:${a*10}%"></i></span><span class="v">${a}</span></summary>
+      <div class="item">${pic(c,1,1)}${c.kind==="R"?"":`<div class="t">${marked(c.text)}</div>`}<div class="src">${badge(c.era)} ${c.kind?KIND_NAME[c.kind]:whoPath(c)} · ${esc(c.note)}${c.kind?"":" · "+examName(c.src)}</div>${kwBox(c.king,c.kw)}</div></details>`}).join("")}
     ${ranked.length>30?`<button class="linkbtn" id="wall">${W.all?"접기":`전체 ${ranked.length}장 보기`}</button>`:""}</div>`;
   $("#app").innerHTML=html;
-  const go=r=>{Q.range=r;Q.eras.clear();Q.exams=new Set(EXAMS);Q.onlyImg=false;tab="quiz";startQuiz();render()};
+  const go=r=>{Q.range=r;Q.kind="A";Q.eras.clear();Q.exams=new Set(EXAMS);Q.onlyImg=false;tab="quiz";startQuiz();render()};
   const wd=$("#wdue");if(wd)wd.onclick=()=>go("due");
   const wa=$("#wag");if(wa)wa.onclick=()=>go("ag");
   const wl=$("#wall");if(wl)wl.onclick=()=>{W.all=!W.all;renderWrong()};
@@ -3951,11 +4002,12 @@ function bar(name,s,color){const p=s[0]?Math.round(s[1]/s[0]*100):0;return `<div
 function renderStat(){
   const t=store.days[today()]||[0,0];
   const days=Object.keys(store.days).sort().slice(-7).reverse();
-  const ids=Object.keys(store.cs).filter(id=>BYID[id]);
+  const ids=Object.keys(store.cs).filter(id=>ALLBYID[id]);
   const sched=ids.filter(id=>store.cs[id].due).length,pend=ids.filter(isPending).length,seen=ids.length;
   $("#app").innerHTML=`<div class="panel"><b>오늘</b> ${t[0]}문제 중 ${t[1]}개 정답${t[0]?` (${Math.round(t[1]/t[0]*100)}%)`:""}</div>
     <div class="panel"><b>어그로 복습</b><div class="lbl" style="margin-top:4px">푼 카드 ${seen}장 · 어그로·일정 남은 카드 ${pend}장 · 복습 일정 ${sched}장 · 오늘 복습 ${dueCards().length}장 · 오늘 재확인 ${todayRetest().length}장</div></div>
     <div class="panel"><b>왕 맞히기 — 시대별 정답률</b>${ERA_KEYS.map(k=>bar(ERAS[k].n,store.stats[k]||[0,0],ERAS[k].c)).join("")}</div>
+    <div class="panel"><b>키워드 문제 정답률</b>${bar("키워드 → 왕",(store.kws||{}).K||[0,0],"#7a5c2e")}${bar("왕 → 키워드",(store.kws||{}).R||[0,0],"#7a5c2e")}</div>
     <div class="panel"><b>연표 칸 넣기 — 구간별 정답률</b>${Object.entries(GROUPS).map(([k,n])=>bar(n,store.tl[k]||[0,0],"#2b4a7a")).join("")}</div>
     <div class="panel"><b>최근 학습일</b>${days.length?days.map(d=>`<div class="stat"><span class="nm">${d}</span><span class="v" style="width:auto;text-align:left">${store.days[d][0]}문제 · 정답 ${store.days[d][1]}개</span></div>`).join(""):`<div class="lbl">아직 기록이 없습니다.</div>`}</div>
     <div class="panel"><b>기록 백업</b><div class="lbl" style="margin-top:4px">폰을 바꾸거나 브라우저 데이터를 지우면 기록이 사라집니다. 파일로 내보내 두었다가 가져올 수 있습니다.</div>
