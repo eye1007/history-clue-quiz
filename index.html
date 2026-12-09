@@ -76,6 +76,7 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .sec.slow{color:var(--bad)}
 .result.flash{padding:8px 12px}
 .result.flash .big{margin:0}
+.btn.nextbtn{flex:1 1 100%;padding:16px 18px;font-size:18px;font-weight:700;border-radius:12px}
 .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .kbtn{position:relative;border:2px solid var(--line);background:#fff;border-radius:10px;padding:14px 10px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
 .kbtn b{position:absolute;top:4px;left:6px;background:var(--accent);color:#fff;border-radius:999px;font-size:11.5px;line-height:18px;min-width:18px;padding:0 4px}
@@ -3721,7 +3722,6 @@ $("#sub").textContent=`한능검 심화 기출(제72~81회)·강의 단서 ${CAR
 
 /* ---------- 탭 ---------- */
 let tab="quiz", timer=null, tick=null;
-const AUTO_SEC=5;  // 왕 맞히기: 맞힌 뒤 해설을 보여 주는 시간(초)
 // 느림 기준(초): 지문이 길수록 길게. 기본 3초 + 글자당 0.1초(사진 +2초), 4~20초. '넉넉/보통/빡빡'으로 배수 조절.
 // 글자당 0.1초(초당 10자 읽기)는 출발값이고 근거 자료가 있는 값이 아니다.
 const SLOW_LV=[["easy","넉넉",1.4],["norm","보통",1],["hard","빡빡",0.7]];
@@ -3731,7 +3731,6 @@ function limitFor(c,opts){const m=(SLOW_LV.find(x=>x[0]===Q.slowLv)||SLOW_LV[1])
   else s=3+c.text.replace(/[⟦⟧]/g,"").length*0.1+(c.img?2:0);
   return Math.round(Math.min(20,Math.max(4,s))*m*10)/10}
 const FLASH_MS=700; // 빠른 모드: 빨리 맞히면 이만큼만 정답을 보여 주고 바로 다음
-const TL_SEC=3;     // 연표 칸: 맞힌 뒤 다음 문제까지(초)
 function clearAuto(){clearTimeout(timer);clearInterval(tick);timer=tick=null}
 const ICON={
   tl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M12 5v3M12 16v3"/></svg>',
@@ -3858,7 +3857,7 @@ function renderQuiz(){
     <div class="row" style="margin-top:8px"><span class="lbl">모드</span><button class="chip ${!Q.fast?"on":""}" data-fast="0">보통</button><button class="chip ${Q.fast?"on":""}" data-fast="1">빠른 모드</button>
       <span class="lbl" style="margin-left:8px">느림 기준</span>${SLOW_LV.map(([k,t])=>`<button class="chip ${Q.slowLv===k?"on":""}" data-slow="${k}">${t}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><span class="lbl">보기</span><button class="chip ${!Q.hide?"on":""}" data-hide="0">바로 보기</button><button class="chip ${Q.hide?"on":""}" data-hide="1">가리고 먼저 떠올리기</button></div>
-    <div class="lbl" style="margin-top:6px">느림 기준은 지문 길이에 맞춰 문제마다 다릅니다(짧은 지문 약 5초, 긴 지문 최대 20초${Q.slowLv!=="norm"?`, ×${SLOW_LV.find(x=>x[0]===Q.slowLv)[2]}`:""}). ${Q.fast?`빠른 모드: 기준 안에 맞히면 해설 없이 바로 다음 · 느리거나 틀리면 해설.`:`맞히면 해설 ${AUTO_SEC}초 뒤 다음.`} ${Q.range==="all"?`세트 앞쪽에 오늘 복습(최대 ${Math.ceil(Q.size*SET_DUE)}장)·재확인(최대 ${Math.max(1,Math.round(Q.size*SET_RT))}장) 카드를 섞습니다.`:""}</div>
+    <div class="lbl" style="margin-top:6px">느림 기준은 지문 길이에 맞춰 문제마다 다릅니다(짧은 지문 약 5초, 긴 지문 최대 20초${Q.slowLv!=="norm"?`, ×${SLOW_LV.find(x=>x[0]===Q.slowLv)[2]}`:""}). ${Q.fast?`빠른 모드: 기준 안에 맞히면 해설 없이 바로 다음 · 느리거나 틀리면 해설.`:`맞혀도 자동으로 넘어가지 않습니다. 해설을 보고 다음을 누르세요.`} ${Q.range==="all"?`세트 앞쪽에 오늘 복습(최대 ${Math.ceil(Q.size*SET_DUE)}장)·재확인(최대 ${Math.max(1,Math.round(Q.size*SET_RT))}장) 카드를 섞습니다.`:""}</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="go" ${n?"":"disabled"}>${Q.started?"처음부터 다시 섞기":"시작"}</button><span class="lbl">카드 ${n}장 · 오늘 복습 ${dueCards().length}장</span></div></div></details>`;
   if(Q.started){
     if(!Q.cur) html+=quizSummary();
@@ -3877,14 +3876,14 @@ function renderQuiz(){
       const head=c.kind==="R"?Q.ans:c.king;
       if(ans&&Q.flash){
         html+=`<div class="result ok flash"><div class="big">정답 ${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}</div>
-          <div class="actions"><button class="btn ghost" id="next">다음 ▶</button></div>`;
+          <div class="actions"><button class="btn nextbtn" id="next">다음 ▶</button></div>`;
       }else if(ans){
         const cd=Q.paused?`<span class="auto">자동 넘김 멈춤 — 다 보면 다음을 누르세요</span>`
           :Q.left!=null?`<span class="auto"><span class="cd">${Q.left}초 뒤 다음 문제</span> <button class="linkbtn" id="stopauto">멈춤</button></span>`:"";
         html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}
           ${c.kind?`<div class="path">${badge(c.era)} ${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}`
             :`<div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>`}${kwBox(c.king,c.kind?Q.ans&&c.kind==="R"?Q.ans:c.kw:null)}</div>
-          <div class="actions"><button class="btn" id="next">다음 ▶</button>${cd}</div>`;
+          <div class="actions"><button class="btn nextbtn" id="next">다음 ▶</button></div>`;
       }
       html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~4 선택 · Enter 다음</div></div>`;
     }
@@ -3937,9 +3936,6 @@ function pickQuiz(i){
   Q.log.push({id:c.id,ok,dt:Q.dt,slow});save();
   clearAuto();
   if(ok&&Q.fast&&!slow){Q.flash=true;renderNav();renderQuiz();timer=setTimeout(()=>{if(tab==="quiz"&&Q.cur===c&&Q.answered)nextQuiz()},FLASH_MS);return}
-  if(ok){Q.left=AUTO_SEC;
-    tick=setInterval(()=>{if(tab!=="quiz"||Q.cur!==c){clearAuto();return}
-      Q.left--;if(Q.left<=0){clearAuto();nextQuiz()}else{const cd=document.querySelector("#qp .cd");if(cd)cd.textContent=`${Q.left}초 뒤 다음 문제`}},1000)}
   renderNav();renderQuiz();
 }
 function nextQuiz(){clearAuto();Q.i++;loadCard();renderQuiz()}
@@ -4070,7 +4066,7 @@ function renderTL(){
 }
 function tlActions(ok){
   const cd=T.paused?`<span class="auto">자동 넘김 멈춤</span>`:T.left!=null?`<span class="auto"><span class="cd">${T.left}초 뒤 다음 문제</span> <button class="linkbtn" id="tstop">멈춤</button></span>`:"";
-  return `<div class="actions"><button class="btn" id="tnext">다음 ▶</button>${cd}</div>`;
+  return `<div class="actions"><button class="btn nextbtn" id="tnext">다음 ▶</button></div>`;
 }
 function renderEventQ(){
   const q=T.q,ans=T.answered,ok=ans&&T.picked===q.slot;
@@ -4108,8 +4104,6 @@ function tlDone(ok,txt,e){
   const kk=T.q.type?"k_"+T.q.type:null;
   if(kk){const s=store.tl[kk]||(store.tl[kk]=[0,0]);s[0]++;if(ok)s[1]++}
   save();T.log.push({ok,e,txt});clearAuto();
-  if(ok){const q=T.q;T.left=TL_SEC;tick=setInterval(()=>{if(tab!=="tl"||T.q!==q){clearAuto();return}
-    T.left--;if(T.left<=0){clearAuto();advTL()}else{const cd=document.querySelector("#qp .cd");if(cd)cd.textContent=`${T.left}초 뒤 다음 문제`}},1000)}
   renderTL();
 }
 function pickTL(i){
