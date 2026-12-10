@@ -77,6 +77,11 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .result.flash{padding:8px 12px}
 .result.flash .big{margin:0}
 .btn.nextbtn{flex:1 1 100%;padding:16px 18px;font-size:18px;font-weight:700;border-radius:12px}
+.btw{border-left:3px solid #c9c2b0;margin:4px 0 10px 10px;padding-left:16px}
+.btw .ev{font-weight:600}
+.btwq{position:relative;margin:4px 0;border:2px dashed var(--accent);border-radius:9px;padding:8px 12px;font-size:16px;font-weight:800;color:var(--accent);background:#fff}
+.btwq .yr{color:var(--accent);margin-right:8px}
+.kgrid.two .kbtn{padding:20px 10px;font-size:16px;line-height:1.35}.kbtn .kwhen{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:3px}
 .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .kbtn{position:relative;border:2px solid var(--line);background:#fff;border-radius:10px;padding:14px 10px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
 .kbtn b{position:absolute;top:4px;left:6px;background:var(--accent);color:#fff;border-radius:999px;font-size:11.5px;line-height:18px;min-width:18px;padding:0 4px}
@@ -5056,13 +5061,13 @@ const ryear=y=>y<0?`기원전 ${-y}`:`${y}`;
 const reignTxt=k=>k.f===k.t?`${ryear(k.f)}`:`${ryear(k.f)}~${ryear(k.t)}`;
 const kingKw=k=>{const n=LNOTE[k.l];return n?n[1].split(" · ").slice(0,3).join(" · "):""};
 
-let T={kind:store.tlKind||"skel",groups:new Set(),countries:new Set(),setOpen:true,size:10,total:10,n:0,q:null,answered:false,picked:null,started:false,log:[],showYear:true,usedT:new Set(),left:null,paused:false,seq:[]};
+let T={kind:["mix","between","kbetween","first"].includes(store.tlKind)?store.tlKind:"mix",groups:new Set(),countries:new Set(),setOpen:true,size:10,total:10,n:0,q:null,answered:false,picked:null,started:false,log:[],showYear:true,usedT:new Set(),left:null,paused:false,seq:[]};
 const SLOT=["(가)","(나)","(다)","(라)","(마)","(바)"];
 const evKey=e=>e.v+"|"+e.t;
 const evYr=e=>ryear(e.y)+(e.m?"."+Math.floor(e.m):"");
 const SK=window.EVENT_SKELETONS||{};
 const EVBYT=new Map(EVENTS.map(e=>[e.t,e]));
-const TL_KINDS=[["skel","사건 칸 넣기(뼈대 연표)"],["rand","사건 칸 넣기(무작위)"],["order","왕 순서 맞추기"],["next","바로 다음 왕"]];
+const TL_KINDS=[["mix","섞어서"],["between","사이 사건"],["kbetween","사이 왕"],["first","무엇이 먼저"]];
 function pickWeighted(list){const w=list.map(e=>1+2*(store.tlm[evKey(e)]||0));let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<list.length;i++){r-=w[i];if(r<=0)return list[i]}return list[list.length-1]}
 // 뼈대 연표: 구간의 기준 사건(늘 같음) 사이 어느 칸에 들어가는지. 틀렸던 사건(store.tlm)이 더 자주 나오고, 한 세트 안에서는 같은 사건을 다시 내지 않는다.
 function makeSkel(){
@@ -5111,19 +5116,112 @@ function makeNext(){
   const near=L.filter(k=>k!==base&&k!==ans).map(k=>({k,d:Math.abs(L.indexOf(k)-L.indexOf(ans))+Math.random()*.5})).sort((a,b)=>a.d-b.d).slice(0,3).map(x=>x.k);
   return {type:"next",c:o.c,base,ans,back,opts:shuffle([ans,...near])};
 }
-function makeTLQ(){return T.kind==="skel"?makeSkel():T.kind==="rand"?makeRand():T.kind==="order"?makeOrder():makeNext()}
+// ── 간단한 순서 문제(2026-12-10 사용자 요청: "1번 3번 사이 2번에 들어갈 것만, 왕 순서·시대 순서도, 무엇이 먼저인지")
+// 시기(시대) 목록: [이름, 시작, 끝, 구간]. 연도는 일반 지식(교재 대조 안 함). '무엇이 먼저' 문제에 쓴다.
+const PERIODS=[
+ ["구석기 시대",-700000,-8000,1],["신석기 시대",-8000,-2000,1],["청동기 시대",-2000,-400,1],["철기 시대",-400,0,1],
+ ["위만 조선",-194,-108,1],["백제 한성 시기",-18,475,1],["고구려 국내성 시기",3,427,1],["신라 마립간 시기",356,500,1],["고구려 평양 시기",427,668,1],
+ ["백제 웅진 시기",475,538,1],["백제 사비 시기",538,660,1],
+ ["신라 중대(무열왕계)",654,780,2],["신라 하대",780,935,2],["후삼국 시대",900,936,2],["발해",698,926,2],
+ ["고려 문벌 귀족 시기",1009,1170,3],["고려 무신 집권기",1170,1270,3],["고려 원 간섭기",1270,1351,3],["공민왕의 반원 개혁",1351,1374,3],
+ ["훈구파 중심 정치(세조~성종)",1455,1494,4],["사화의 시기",1498,1545,4],["붕당 정치(동인·서인 분당)",1575,1680,4],
+ ["예송 논쟁",1659,1674,5],["환국 정치",1680,1694,5],["탕평 정치",1724,1800,5],["세도 정치",1800,1863,5],
+ ["흥선 대원군 집권기",1863,1873,6],["개항과 개화 정책",1876,1884,6],["갑오·을미개혁",1894,1896,6],["대한제국",1897,1910,6],["통감부 시기",1906,1910,6],
+ ["무단 통치기",1910,1919,7],["문화 통치기",1919,1931,7],["민족 말살 통치기",1931,1945,7],
+ ["미 군정기",1945,1948,8],["제1공화국(이승만)",1948,1960,8],["제2공화국(장면 내각)",1960,1961,8],["유신 체제",1972,1979,8],["제5공화국(전두환)",1980,1988,8]
+].map(([n,f,t,g])=>({n,f,t,g}));
+const rint=n=>Math.floor(Math.random()*n);
+const groupsSel=()=>T.groups.size?[...T.groups]:Object.keys(GROUPS).map(Number);
+// 사이 사건: A → ? → C. 보기 = 사이에 있는 사건 1개 + A 앞·C 뒤의 가까운 사건 3개(사이에 드는 다른 사건은 보기에 넣지 않음)
+function makeBetween(){
+  const gs=groupsSel();
+  for(let tries=0;tries<80;tries++){
+    const g=gs[rint(gs.length)],ev=EVENTS.filter(e=>e.g===g).sort((x,y)=>x.v-y.v);if(ev.length<6)continue;
+    const mids=ev.map((e,i)=>i).filter(i=>i>0&&i<ev.length-1&&!T.usedT.has(evKey(ev[i])));if(!mids.length)continue;
+    const b=ev.indexOf(pickWeighted(mids.map(i=>ev[i]))),a=Math.max(0,b-1-(Math.random()<0.4?1:0)),c=Math.min(ev.length-1,b+1+(Math.random()<0.4?1:0));
+    const A=ev[a],B=ev[b],C=ev[c];if(A.v===B.v||B.v===C.v)continue;
+    const out=ev.map((e,i)=>({e,i})).filter(x=>(x.i<a||x.i>c)&&x.e.v!==A.v&&x.e.v!==C.v)
+      .map(x=>({e:x.e,d:Math.min(Math.abs(x.i-a),Math.abs(x.i-c))+Math.random()*1.5})).sort((x,y)=>x.d-y.d).slice(0,3).map(x=>x.e);
+    if(out.length<3)continue;
+    T.usedT.add(evKey(B));
+    return {type:"between",g,A,C,ans:B,opts:shuffle([B,...out])};
+  }
+  return null;
+}
+// 사이 왕: 왕 A → ? → 왕 C (삼국·통일 신라·발해는 주요 왕 목록이라 '사이에 재위한 왕' 중 하나를 묻는 것으로 맞다)
+function makeKBetween(){
+  const ps=kingPools().filter(o=>o.list.length>=5);if(!ps.length)return null;
+  for(let t=0;t<40;t++){
+    const o=ps[rint(ps.length)],L=o.list,b=1+rint(L.length-2),a=Math.max(0,b-1-(Math.random()<0.3?1:0)),c=Math.min(L.length-1,b+1+(Math.random()<0.3?1:0));
+    const out=L.map((k,i)=>({k,i})).filter(x=>x.i<a||x.i>c).map(x=>({k:x.k,d:Math.min(Math.abs(x.i-a),Math.abs(x.i-c))+Math.random()*1.5})).sort((x,y)=>x.d-y.d).slice(0,3).map(x=>x.k);
+    if(out.length<3)continue;
+    return {type:"kbetween",c:o.c,A:L[a],C:L[c],ans:L[b],opts:shuffle([L[b],...out])};
+  }
+  return makeBetween();
+}
+// 무엇이 먼저: 사건 2개 / 같은 나라 왕 2명 / 시기 2개 중 하나
+function makeFirst(){
+  const gs=groupsSel(),r=Math.random();
+  if(r<0.4){for(let t=0;t<40;t++){const g=gs[rint(gs.length)],ev=EVENTS.filter(e=>e.g===g).sort((x,y)=>x.v-y.v);if(ev.length<3)continue;
+      const i=rint(ev.length),j=i+(Math.random()<0.5?-1:1)*(1+rint(5));if(j<0||j>=ev.length||ev[i].v===ev[j].v)continue;
+      const X=ev[i],Y=ev[j];return {type:"first",what:"ev",q:"먼저 일어난 사건은?",items:shuffle([X,Y]).map(e=>({t:e.t,when:evYr(e),v:e.v,k:e.k}))}}}
+  if(r<0.7){const ps=kingPools();const o=ps[rint(ps.length)],L=o.list;const i=rint(L.length),j=i+(Math.random()<0.5?-1:1)*(1+rint(3));
+    if(j>=0&&j<L.length){const pre=o.c==="대한민국 정부"?"":o.c+" ";return {type:"first",what:"king",q:"먼저 즉위한 왕(정부)은?",items:shuffle([L[i],L[j]]).map(k=>({t:pre+k.n,when:reignTxt(k),v:k.f,k:kingKw(k)}))}}}
+  for(let t=0;t<40;t++){const P=PERIODS.filter(p=>gs.some(g=>Math.abs(p.g-g)<=1));if(P.length<2)break;
+    const X=P[rint(P.length)],Y=P[rint(P.length)];if(X===Y||X.f===Y.f||Math.abs(X.g-Y.g)>1)continue;
+    return {type:"first",what:"period",q:"먼저 시작된 시기는?",items:shuffle([X,Y]).map(p=>({t:p.n,when:`${ryear(p.f)}~${ryear(p.t)}`,v:p.f,k:""}))}}
+  return makeBetween();
+}
+function makeSimple(){const k=T.kind==="mix"?["between","kbetween","first"][rint(3)]:T.kind;return k==="between"?makeBetween():k==="kbetween"?makeKBetween():makeFirst()}
+const SIMPLE=new Set(["between","kbetween","first"]);
+function renderSimpleQ(){
+  const q=T.q,ans=T.answered;
+  let h=`<div class="panel" id="qp"><div class="meta"><span>${T.n+1} / ${T.total}</span><span>${q.type==="kbetween"?esc(q.c):q.g?GROUPS[q.g]:""}</span></div>`;
+  if(q.type==="first"){
+    const win=q.items[0].v<q.items[1].v?0:1,ok=ans&&T.picked===win;
+    h+=`<div class="q">${q.q}</div><div class="kgrid two">${q.items.map((it,i)=>{let cls="";if(ans){if(i===win)cls="right";else if(i===T.picked)cls="wrong"}
+      return `<button class="kbtn ${cls}" data-simple="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(it.t)}${ans?`<span class="kwhen">${esc(it.when)}</span>`:""}</button>`}).join("")}</div>`;
+    if(ans)h+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답":"먼저인 것은 "+esc(q.items[win].t)}</div>
+      <ol class="korder">${q.items.slice().sort((x,y)=>x.v-y.v).map(it=>`<li><b>${esc(it.t)}</b> <span class="yr">${esc(it.when)}</span>${it.k?`<span class="kk">${esc(it.k)}</span>`:""}</li>`).join("")}</ol></div>${tlActions()}`;
+  }else{
+    const isK=q.type==="kbetween",pre=isK&&q.c!=="대한민국 정부"?q.c+" ":"";
+    const name=x=>isK?pre+x.n:x.t,when=x=>isK?reignTxt(x):evYr(x);
+    const ok=ans&&q.opts[T.picked]===q.ans,show=ans||T.showYear;
+    h+=`<div class="q">${isK?"두 왕(정부) 사이에 재위한 것은?":"두 사건 사이에 일어난 일은?"}</div>
+      <div class="btw"><div class="ev">${show?`<span class="yr">${esc(when(q.A))}</span>`:""}${esc(name(q.A))}</div>
+      <div class="btwq">${ans?`<span class="yr">${esc(when(q.ans))}</span>${esc(name(q.ans))}`:"?"}</div>
+      <div class="ev">${show?`<span class="yr">${esc(when(q.C))}</span>`:""}${esc(name(q.C))}</div></div>
+      <div class="opts">${q.opts.map((x,i)=>{let cls="";if(ans){if(x===q.ans)cls="right";else if(i===T.picked)cls="wrong"}
+        return `<button class="opt ${cls}" data-simple="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(isK?x.n:x.t)}${ans?`<small class="own">${esc(when(x))}${!isK&&x.k?" · "+esc(x.k):""}</small>`:""}</button>`}).join("")}</div>`;
+    if(ans)h+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(isK?q.ans.n:q.ans.t)}</div>
+      ${isK?`<ol class="korder">${[q.A,q.ans,q.C].map(k=>`<li class="${k===q.ans?"hl":""}"><b>${esc(k.n)}</b> <span class="yr">${reignTxt(k)}</span><span class="kk">${esc(kingKw(k))}</span></li>`).join("")}</ol>`
+        :`<div class="path">${evYr(q.ans)} · ${esc(q.ans.t)} — ${esc(q.ans.k)}</div>`}</div>${tlActions()}`;
+  }
+  return h+`<div class="keys">단축키: 1~${q.type==="first"?2:4} 선택 · Enter 다음</div></div>`;
+}
+function pickSimple(i){
+  const q=T.q;if(!q||T.answered||!SIMPLE.has(q.type))return;
+  if(q.type==="first"){if(i>1)return;T.picked=i;const win=q.items[0].v<q.items[1].v?0:1,ok=i===win;
+    return tlDone(ok,`먼저: ${q.items[win].t}(${q.items[win].when}) / 나중: ${q.items[1-win].t}(${q.items[1-win].when})`)}
+  if(i>=q.opts.length)return;T.picked=i;const ok=q.opts[i]===q.ans;
+  if(q.type==="between"){const k=evKey(q.ans);if(ok){if(store.tlm[k]){store.tlm[k]--;if(!store.tlm[k])delete store.tlm[k]}}else store.tlm[k]=(store.tlm[k]||0)+1;
+    return tlDone(ok,null,q.ans)}
+  const pre=q.c==="대한민국 정부"?"":q.c+" ";
+  tlDone(ok,`${pre}${q.A.n} → ${q.ans.n} → ${q.C.n}`);
+}
+function makeTLQ(){return makeSimple()}
 function startTL(){T.started=true;T.setOpen=false;T.n=0;T.log=[];T.total=T.size;T.usedT=new Set();nextTLQ();const p=$("#qp");if(p)p.scrollIntoView({block:"start"})}
 function nextTLQ(){clearAuto();T.q=T.n<T.total?makeTLQ():null;T.answered=false;T.picked=null;T.left=null;T.paused=false;T.seq=[];renderTL()}
-const isKingKind=()=>T.kind==="order"||T.kind==="next";
+const isKingKind=()=>T.kind==="kbetween";
 function renderTL(){
   const kk=isKingKind();
   const tsum=`${TL_KINDS.find(x=>x[0]===T.kind)[1]} · ${kk?(T.countries.size?[...T.countries].join("·"):"모든 나라"):(T.groups.size?[...T.groups].map(k=>GROUPS[k]).join("·"):"전체 구간")} · ${T.size}문제`;
   let html=`<details class="panel setup" id="tset" ${T.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(tsum)}</span></summary><div class="body">
     <div class="row"><span class="lbl">종류</span>${TL_KINDS.map(([k,t])=>`<button class="chip ${T.kind===k?"on":""}" data-tk="${k}">${t}</button>`).join("")}</div>
-    ${kk?`<div class="row" style="margin-top:8px"><span class="lbl">나라</span><button class="chip ${T.countries.size===0?"on":""}" data-co="*">전체</button>${KING_ORDER.filter(o=>T.kind==="order"||o.full).map(o=>`<button class="chip ${T.countries.has(o.c)?"on":""}" data-co="${o.c}">${o.c}</button>`).join("")}</div>`
-      :`<div class="row" style="margin-top:8px"><span class="lbl">구간</span><button class="chip ${T.groups.size===0?"on":""}" data-g="*">전체</button>${Object.entries(GROUPS).map(([k,n])=>`<button class="chip ${T.groups.has(+k)?"on":""}" data-g="${k}">${n}</button>`).join("")}</div>`}
-    <div class="row" style="margin-top:8px">${sizeChips(T.size,"tsize")}${kk?"":`<span class="lbl" style="margin-left:12px">기준 사건 연도</span><button class="chip ${T.showYear?"on":""}" id="yr">${T.showYear?"보이기":"숨기기"}</button>`}</div>
-    <div class="lbl" style="margin-top:6px">${T.kind==="skel"?"구간마다 기준 사건(뼈대)이 2벌로 정해져 있어 반복하면 뼈대 연표가 외워집니다. 문제 사건이 기준 사건 사이 어느 칸에 들어가는지 고릅니다.":T.kind==="rand"?"같은 구간 사건 6개를 무작위로 골라 그중 하나의 칸을 맞힙니다.":T.kind==="order"?"한 나라의 가까운 왕 4명을 먼저 즉위한 순서대로 누릅니다(삼국·통일 신라·발해는 주요 왕만).":"고려·조선·대한민국 정부에서 바로 다음(가끔 바로 앞) 왕을 고릅니다."} 틀린 것은 다음에 더 자주 나옵니다(사건 칸 넣기).</div>
+    ${T.kind!=="kbetween"?`<div class="row" style="margin-top:8px"><span class="lbl">구간</span><button class="chip ${T.groups.size===0?"on":""}" data-g="*">전체</button>${Object.entries(GROUPS).map(([k,n])=>`<button class="chip ${T.groups.has(+k)?"on":""}" data-g="${k}">${n}</button>`).join("")}</div>`:""}
+    ${T.kind==="kbetween"||T.kind==="mix"?`<div class="row" style="margin-top:8px"><span class="lbl">나라(왕)</span><button class="chip ${T.countries.size===0?"on":""}" data-co="*">전체</button>${KING_ORDER.map(o=>`<button class="chip ${T.countries.has(o.c)?"on":""}" data-co="${o.c}">${o.c}</button>`).join("")}</div>`:""}
+    <div class="row" style="margin-top:8px">${sizeChips(T.size,"tsize")}<span class="lbl" style="margin-left:12px">앞뒤 연도</span><button class="chip ${T.showYear?"on":""}" id="yr">${T.showYear?"보이기":"숨기기"}</button></div>
+    <div class="lbl" style="margin-top:6px">${{mix:"아래 세 가지를 섞어서 냅니다.",between:"사건 A와 C 사이에 일어난 일을 4개 중에서 고릅니다.",kbetween:"왕(정부) A와 C 사이에 재위한 것을 4개 중에서 고릅니다.",first:"사건·왕·시기(무신 집권기, 원 간섭기 등) 2개 중 먼저인 것을 고릅니다."}[T.kind]} 틀린 사건은 다음에 더 자주 나옵니다.</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="tgo">${T.started?"새 세트 시작":"시작"}</button></div></div></details>`;
   if(T.started){
     if(!T.q){
@@ -5131,7 +5229,7 @@ function renderTL(){
       html+=`<div class="panel"><b>세트 완료</b> — ${L.length}문제 중 ${okN}개 정답
         ${L.filter(x=>!x.ok).map(x=>`<div class="item">${x.e?`<span class="ev"><span class="yr">${evYr(x.e)}</span>${esc(x.e.t)}<span class="kg">${esc(x.e.k)}</span></span>`:esc(x.txt)}</div>`).join("")}
         <div class="actions"><button class="btn" id="tagain">다음 ${T.size}문제</button></div></div>`;
-    }else html+=T.q.type?renderKingQ():renderEventQ();
+    }else html+=SIMPLE.has(T.q.type)?renderSimpleQ():T.q.type?renderKingQ():renderEventQ();
   }
   $("#app").innerHTML=html;
   const app=$("#app");
@@ -5147,6 +5245,7 @@ function renderTL(){
   app.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>pickTL(+b.dataset.slot));
   app.querySelectorAll("[data-kseq]").forEach(b=>b.onclick=()=>tapOrder(+b.dataset.kseq));
   app.querySelectorAll("[data-knext]").forEach(b=>b.onclick=()=>pickNext(+b.dataset.knext));
+  app.querySelectorAll("[data-simple]").forEach(b=>b.onclick=()=>pickSimple(+b.dataset.simple));
   const kr=$("#kreset");if(kr)kr.onclick=()=>{T.seq=[];renderTL()};
   const tn=$("#tnext");if(tn)tn.onclick=advTL;
   const ts=$("#tstop");if(ts)ts.onclick=()=>{clearAuto();T.paused=true;T.left=null;renderTL()};
@@ -5221,7 +5320,7 @@ document.addEventListener("keydown",e=>{
     else if(!Q.answered&&/^[1-4]$/.test(e.key))pickQuiz(+e.key-1);
     else if(Q.answered&&e.key==="Enter")nextQuiz();
   }else if(tab==="tl"&&T.started&&T.q){
-    if(!T.answered&&/^[1-6]$/.test(e.key)){const i=+e.key-1;if(T.q.type==="order")tapOrder(i);else if(T.q.type==="next")pickNext(i);else if(i<T.q.anchors.length-1)pickTL(i)}
+    if(!T.answered&&/^[1-6]$/.test(e.key)){const i=+e.key-1;if(SIMPLE.has(T.q.type))pickSimple(i);else if(T.q.type==="order")tapOrder(i);else if(T.q.type==="next")pickNext(i);else if(i<T.q.anchors.length-1)pickTL(i)}
     else if(T.answered&&e.key==="Enter")advTL();
   }
 });
@@ -5291,8 +5390,8 @@ function renderStat(){
     <div class="panel"><b>왕 맞히기 — 시대별 정답률</b>${ERA_KEYS.map(k=>bar(ERAS[k].n,store.stats[k]||[0,0],ERAS[k].c)).join("")}</div>
     <div class="panel"><b>뺀 키워드</b> ${store.kwHide.length}개 ${store.kwHide.length?`<button class="linkbtn" id="kwrestore">모두 되살리기</button><div class="lbl" style="margin-top:4px">${store.kwHide.slice(-20).map(x=>esc(x.replace("|"," : "))).join(" · ")}</div>`:""}</div>
     <div class="panel"><b>키워드 문제 정답률</b>${bar("키워드 → 왕",(store.kws||{}).K||[0,0],"#7a5c2e")}${bar("왕 → 키워드",(store.kws||{}).R||[0,0],"#7a5c2e")}</div>
-    <div class="panel"><b>연표 칸 넣기 — 구간별 정답률</b>${Object.entries(GROUPS).map(([k,n])=>bar(n,store.tl[k]||[0,0],"#2b4a7a")).join("")}</div>
-    <div class="panel"><b>왕 순서</b>${bar("순서 맞추기",store.tl.k_order||[0,0],"#2b4a7a")}${bar("바로 다음 왕",store.tl.k_next||[0,0],"#2b4a7a")}</div>
+    <div class="panel"><b>사이 사건 — 구간별 정답률</b>${Object.entries(GROUPS).map(([k,n])=>bar(n,store.tl[k]||[0,0],"#2b4a7a")).join("")}</div>
+    <div class="panel"><b>순서 문제</b>${bar("사이 사건",store.tl.k_between||[0,0],"#2b4a7a")}${bar("사이 왕",store.tl.k_kbetween||[0,0],"#2b4a7a")}${bar("무엇이 먼저",store.tl.k_first||[0,0],"#2b4a7a")}</div>
     <div class="panel"><b>최근 학습일</b>${days.length?days.map(d=>`<div class="stat"><span class="nm">${d}</span><span class="v" style="width:auto;text-align:left">${store.days[d][0]}문제 · 정답 ${store.days[d][1]}개</span></div>`).join(""):`<div class="lbl">아직 기록이 없습니다.</div>`}</div>
     <div class="panel"><b>기록 백업</b><div class="lbl" style="margin-top:4px">폰을 바꾸거나 브라우저 데이터를 지우면 기록이 사라집니다. 파일로 내보내 두었다가 가져올 수 있습니다.</div>
       <div class="actions"><button class="btn ghost" id="exp">기록 내보내기</button><label class="btn ghost" style="display:inline-block">기록 가져오기<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
