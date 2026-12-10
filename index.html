@@ -25,7 +25,7 @@ header .in,main{max-width:820px;margin:0 auto}
 main{padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
 /* 하단 탭바 (영어 암기앱과 같은 배치, 색은 이 앱 색) */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:66px;align-items:center}
+.tabbar .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:66px;align-items:center}
 .tabbar button{background:none;border:0;cursor:pointer;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:#8d8778;padding:6px 0;font-family:inherit;position:relative}
 .tabbar button svg{width:23px;height:23px}
 .tabbar button.on{color:#1f2d44}
@@ -82,6 +82,11 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .btwq{position:relative;margin:4px 0;border:2px dashed var(--accent);border-radius:9px;padding:8px 12px;font-size:16px;font-weight:800;color:var(--accent);background:#fff}
 .btwq .yr{color:var(--accent);margin-right:8px}
 .kgrid.two .kbtn{padding:20px 10px;font-size:16px;line-height:1.35}.kbtn .kwhen{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:3px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#e9e4d6;border-radius:12px;padding:4px;margin-bottom:10px}
+.seg3 button{border:0;background:none;border-radius:9px;padding:9px 4px;font:inherit;font-size:14.5px;font-weight:700;color:#6b675e;cursor:pointer}
+.seg3 button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.opt.dk{grid-column:1/-1;border-style:dashed;border-color:#d9b44a;background:#fffbea;color:#7a5c00;text-align:center}
+.opt.dk.wrong{border-style:solid;border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
 .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .kbtn{position:relative;border:2px solid var(--line);background:#fff;border-radius:10px;padding:14px 10px;font-size:16.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
 .kbtn b{position:absolute;top:4px;left:6px;background:var(--accent);color:#fff;border-radius:999px;font-size:11.5px;line-height:18px;min-width:18px;padding:0 4px}
@@ -4828,16 +4833,22 @@ const ICON={
   quiz:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
   wrong:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
   stat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>'};
-const NAV_ORDER=["tl","dict","quiz","wrong","stat"];
-const TAB_NAME={quiz:"왕 맞히기",tl:"연표·순서",dict:"단서 사전",wrong:"오답 노트",stat:"기록"};
+const NAV_ORDER=["dict","quiz","wrong","stat"];
+const DICT_TABS=["dict","tlv","tl"];   // 사전·연표 탭 안의 세 화면
+const TAB_NAME={quiz:"왕 맞히기",tl:"순서 퀴즈",tlv:"연표 보기",dict:"사전·연표",wrong:"오답 노트",stat:"기록"};
 function renderNav(){
   const nd=dueCards().length;
   $("#nav").innerHTML=NAV_ORDER.map(k=>k==="quiz"
     ?`<button class="${k===tab?"on":""}" data-t="${k}" aria-label="왕 맞히기"><span class="fab">${ICON[k]}</span>${TAB_NAME[k]}</button>`
-    :`<button class="${k===tab?"on":""}" data-t="${k}">${ICON[k]}${TAB_NAME[k]}${k==="wrong"&&nd?`<span class="dot">${nd}</span>`:""}</button>`).join("");
-  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{clearAuto();tab=b.dataset.t;render();window.scrollTo(0,0)});
+    :`<button class="${k===tab||(k==="dict"&&DICT_TABS.includes(tab))?"on":""}" data-t="${k}">${ICON[k]}${TAB_NAME[k]}${k==="wrong"&&nd?`<span class="dot">${nd}</span>`:""}</button>`).join("");
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{clearAuto();tab=b.dataset.t==="dict"?(DICT_TABS.includes(store.dictSub)?store.dictSub:"dict"):b.dataset.t;render();window.scrollTo(0,0)});
 }
-function render(){renderNav();({quiz:renderQuiz,tl:renderTL,dict:renderDict,wrong:renderWrong,stat:renderStat})[tab]()}
+function render(){renderNav();({quiz:renderQuiz,tl:renderTL,tlv:renderTLV,dict:renderDict,wrong:renderWrong,stat:renderStat})[tab]()}
+// 사전·연표 탭 위쪽의 세 칸 전환
+function addSeg(){
+  $("#app").insertAdjacentHTML("afterbegin",`<div class="seg3">${DICT_TABS.map(k=>`<button class="${tab===k?"on":""}" data-sub="${k}">${k==="dict"?"단서 사전":TAB_NAME[k]}</button>`).join("")}</div>`);
+  $("#app").querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{clearAuto();tab=b.dataset.sub;store.dictSub=tab;save();render();window.scrollTo(0,0)});
+}
 function sizeChips(cur,attr){return `<span class="lbl">한 세트</span>`+[10,20,30,50].map(z=>`<button class="chip ${cur===z?"on":""}" data-${attr}="${z}">${z}문제</button>`).join("")}
 
 /* ---------- 왕 맞히기 (4지선다) ---------- */
@@ -4915,7 +4926,8 @@ function loadSet(){
   Q.queue=front.concat(rest);Q.queue.forEach(c=>Q.used.add(c.id));Q.i=0;Q.log=[];Q.review=false;loadCard();
 }
 function poolLeft(){let k=0;for(let j=Q.pos;j<Q.pool.length;j++)if(!Q.used.has(Q.pool[j].id))k++;return k}
-function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.kq=null;
+const dkBtn=(attr,ans,picked)=>`<button class="opt dk ${picked?"wrong":""}" ${attr}="-1" ${ans?"disabled":""}><b>5</b>모르겠음</button>`;
+function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.kq=null;Q.dk=false;
   if(Q.cur&&Q.cur.kind==="R"){Q.kq=makeKwQ(Q.cur.king);Q.opts=Q.kq.opts;Q.ans=Q.kq.ans}else{Q.opts=Q.cur?makeOptions(Q.cur):[];Q.ans=Q.cur?Q.cur.king:null}
   Q.lim=Q.cur?limitFor(Q.cur,Q.opts):5;
   Q.t0=0;Q.hidAt=0;Q.dt=0;Q.shown=!Q.hide;Q.flash=false;Q.left=null;Q.paused=false;Q.ag=null}
@@ -4960,7 +4972,7 @@ function renderQuiz(){
         <div class="q">어느 나라, 어느 왕(정부·시기) 때일까요?</div>`}`}`;
       if(!Q.shown&&!ans) html+=`<button class="btn reveal" id="reveal">보기 열기 <small>— 머릿속으로 먼저 떠올린 뒤</small></button>`;
       else html+=`<div class="opts">${Q.opts.map((o,i)=>{let cls="";if(ans){if(o===Q.ans)cls="right";else if(o===Q.picked)cls="wrong"}
-          return `<button class="opt ${cls}${Q.kq?" kwopt":""}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${optText(o,ans)}${ans&&Q.kq&&o!==Q.ans?`<small class="own">${esc(Q.kq.own[o])}</small>`:""}</button>`}).join("")}</div>`;
+          return `<button class="opt ${cls}${Q.kq?" kwopt":""}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${optText(o,ans)}${ans&&Q.kq&&o!==Q.ans?`<small class="own">${esc(Q.kq.own[o])}</small>`:""}</button>`}).join("")}${dkBtn("data-pick",ans,ans&&Q.dk)}</div>`;
       const slow=ok&&Q.dt>=Q.lim;
       const sec=`<span class="sec ${slow?"slow":""}">${Q.dt.toFixed(1)}초 / 기준 ${Q.lim}초${slow?" · 느림":""}</span>`;
       const head=c.kind==="R"?Q.ans:c.king;
@@ -4970,13 +4982,13 @@ function renderQuiz(){
       }else if(ans){
         const cd=Q.paused?`<span class="auto">자동 넘김 멈춤 — 다 보면 다음을 누르세요</span>`
           :Q.left!=null?`<span class="auto"><span class="cd">${Q.left}초 뒤 다음 문제</span> <button class="linkbtn" id="stopauto">멈춤</button></span>`:"";
-        html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}
-          ${c.kind?`<div class="path">${badge(c.era)} ${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}${c.auto?`<div class="note">나온 단서: ${esc(c.ctx)}${c.ctx.length>=120?"…":""} <span class="src">(${examName(c.csrc)})</span></div>`:""}
+        html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}${Q.dk?`<div class="note"><b>모르겠음</b> — 틀린 것으로 기록했습니다.</div>`:""}
+          ${c.kind?`<div class="path">${badge(c.era)} ${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok&&!Q.dk?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}${c.auto?`<div class="note">나온 단서: ${esc(c.ctx)}${c.ctx.length>=120?"…":""} <span class="src">(${examName(c.csrc)})</span></div>`:""}
             ${c.kind==="K"||c.kind==="R"?`<div class="kwhide">${c.kind==="K"?`<button class="linkbtn" id="kwhide">이 키워드 빼기</button>`:`<button class="linkbtn" id="kwhide">정답 키워드 '${esc(Q.ans)}' 빼기</button>`} <span class="lbl">어느 왕인지 알 수 없는 키워드면 빼 주세요</span></div>`:""}`
             :`<div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>`}${kwBox(c.king,c.kind?Q.ans&&c.kind==="R"?Q.ans:c.kw:null)}</div>
           <div class="actions"><button class="btn nextbtn" id="next">다음 ▶</button></div>`;
       }
-      html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~4 선택 · Enter 다음</div></div>`;
+      html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~4 선택 · 5 모르겠음 · Enter 다음</div></div>`;
     }
   }
   $("#app").innerHTML=html;
@@ -5021,7 +5033,7 @@ function keepInView(top,bottom){
 }
 function pickQuiz(i){
   if(!Q.cur||Q.answered||!Q.shown)return;
-  const c=Q.cur;startClock();Q.picked=Q.opts[i];Q.answered=true;const ok=Q.picked===Q.ans;
+  const c=Q.cur;startClock();Q.dk=i<0;Q.picked=i<0?null:Q.opts[i];Q.answered=true;const ok=!Q.dk&&Q.picked===Q.ans;
   Q.dt=(performance.now()-Q.t0)/1000;const slow=ok&&Q.dt>=Q.lim;
   if(!c.kind){const st=store.stats[c.era]||(store.stats[c.era]=[0,0]);st[0]++;if(ok)st[1]++}else{const k=store.kws||(store.kws={});const st=k[c.kind]||(k[c.kind]=[0,0]);st[0]++;if(ok)st[1]++}bumpDay(ok);
   Q.ag=applyAnswer(c.id,!ok?"w":slow?"s":"ok");
@@ -5180,7 +5192,7 @@ function renderSimpleQ(){
   if(q.type==="first"){
     const win=q.items[0].v<q.items[1].v?0:1,ok=ans&&T.picked===win;
     h+=`<div class="q">${q.q}</div><div class="kgrid two">${q.items.map((it,i)=>{let cls="";if(ans){if(i===win)cls="right";else if(i===T.picked)cls="wrong"}
-      return `<button class="kbtn ${cls}" data-simple="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(it.t)}${ans?`<span class="kwhen">${esc(it.when)}</span>`:""}</button>`}).join("")}</div>`;
+      return `<button class="kbtn ${cls}" data-simple="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(it.t)}${ans?`<span class="kwhen">${esc(it.when)}</span>`:""}</button>`}).join("")}</div><div class="opts" style="margin-top:8px">${dkBtn("data-simple",ans,ans&&T.picked===-1)}</div>`;
     if(ans)h+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답":"먼저인 것은 "+esc(q.items[win].t)}</div>
       <ol class="korder">${q.items.slice().sort((x,y)=>x.v-y.v).map(it=>`<li><b>${esc(it.t)}</b> <span class="yr">${esc(it.when)}</span>${it.k?`<span class="kk">${esc(it.k)}</span>`:""}</li>`).join("")}</ol></div>${tlActions()}`;
   }else{
@@ -5192,16 +5204,17 @@ function renderSimpleQ(){
       <div class="btwq">${ans?`<span class="yr">${esc(when(q.ans))}</span>${esc(name(q.ans))}`:"?"}</div>
       <div class="ev">${show?`<span class="yr">${esc(when(q.C))}</span>`:""}${esc(name(q.C))}</div></div>
       <div class="opts">${q.opts.map((x,i)=>{let cls="";if(ans){if(x===q.ans)cls="right";else if(i===T.picked)cls="wrong"}
-        return `<button class="opt ${cls}" data-simple="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(isK?x.n:x.t)}${ans?`<small class="own">${esc(when(x))}${!isK&&x.k?" · "+esc(x.k):""}</small>`:""}</button>`}).join("")}</div>`;
+        return `<button class="opt ${cls}" data-simple="${i}" ${ans?"disabled":""}><b>${i+1}</b>${esc(isK?x.n:x.t)}${ans?`<small class="own">${esc(when(x))}${!isK&&x.k?" · "+esc(x.k):""}</small>`:""}</button>`}).join("")}${dkBtn("data-simple",ans,ans&&T.picked===-1)}</div>`;
     if(ans)h+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(isK?q.ans.n:q.ans.t)}</div>
       ${isK?`<ol class="korder">${[q.A,q.ans,q.C].map(k=>`<li class="${k===q.ans?"hl":""}"><b>${esc(k.n)}</b> <span class="yr">${reignTxt(k)}</span><span class="kk">${esc(kingKw(k))}</span></li>`).join("")}</ol>`
         :`<div class="path">${evYr(q.ans)} · ${esc(q.ans.t)} — ${esc(q.ans.k)}</div>`}</div>${tlActions()}`;
   }
-  return h+`<div class="keys">단축키: 1~${q.type==="first"?2:4} 선택 · Enter 다음</div></div>`;
+  return h+`<div class="keys">단축키: 1~${q.type==="first"?2:4} 선택 · 5 모르겠음 · Enter 다음</div></div>`;
 }
 function pickSimple(i){
   const q=T.q;if(!q||T.answered||!SIMPLE.has(q.type))return;
-  if(q.type==="first"){if(i>1)return;T.picked=i;const win=q.items[0].v<q.items[1].v?0:1,ok=i===win;
+  if(q.type==="first"){if(i>1)return;   // i = -1 이면 모르겠음(틀린 것으로 처리)
+T.picked=i;const win=q.items[0].v<q.items[1].v?0:1,ok=i===win;
     return tlDone(ok,`먼저: ${q.items[win].t}(${q.items[win].when}) / 나중: ${q.items[1-win].t}(${q.items[1-win].when})`)}
   if(i>=q.opts.length)return;T.picked=i;const ok=q.opts[i]===q.ans;
   if(q.type==="between"){const k=evKey(q.ans);if(ok){if(store.tlm[k]){store.tlm[k]--;if(!store.tlm[k])delete store.tlm[k]}}else store.tlm[k]=(store.tlm[k]||0)+1;
@@ -5240,7 +5253,7 @@ function renderTL(){
   app.querySelectorAll("[data-co]").forEach(b=>b.onclick=()=>{const k=b.dataset.co;if(k==="*")T.countries.clear();else T.countries.has(k)?T.countries.delete(k):T.countries.add(k);renderTL()});
   app.querySelectorAll("[data-tsize]").forEach(b=>b.onclick=()=>{T.size=+b.dataset.tsize;renderTL()});
   const yb=$("#yr");if(yb)yb.onclick=()=>{T.showYear=!T.showYear;renderTL()};
-  $("#tgo").onclick=startTL;
+  $("#tgo").onclick=startTL;addSeg();
   const ta=$("#tagain");if(ta)ta.onclick=startTL;
   app.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>pickTL(+b.dataset.slot));
   app.querySelectorAll("[data-kseq]").forEach(b=>b.onclick=()=>tapOrder(+b.dataset.kseq));
@@ -5317,13 +5330,30 @@ document.addEventListener("keydown",e=>{
   if(e.target.tagName==="INPUT")return;
   if(tab==="quiz"&&Q.started&&Q.cur){
     if(!Q.answered&&!Q.shown&&(e.key===" "||e.key==="Enter")){e.preventDefault();revealOpts()}
+    else if(!Q.answered&&(e.key==="5"||e.key==="0"))pickQuiz(-1);
     else if(!Q.answered&&/^[1-4]$/.test(e.key))pickQuiz(+e.key-1);
     else if(Q.answered&&e.key==="Enter")nextQuiz();
   }else if(tab==="tl"&&T.started&&T.q){
-    if(!T.answered&&/^[1-6]$/.test(e.key)){const i=+e.key-1;if(SIMPLE.has(T.q.type))pickSimple(i);else if(T.q.type==="order")tapOrder(i);else if(T.q.type==="next")pickNext(i);else if(i<T.q.anchors.length-1)pickTL(i)}
+    if(!T.answered&&SIMPLE.has(T.q.type)&&(e.key==="5"||e.key==="0"))pickSimple(-1);
+    else if(!T.answered&&/^[1-6]$/.test(e.key)){const i=+e.key-1;if(SIMPLE.has(T.q.type))pickSimple(i);else if(T.q.type==="order")tapOrder(i);else if(T.q.type==="next")pickNext(i);else if(i<T.q.anchors.length-1)pickTL(i)}
     else if(T.answered&&e.key==="Enter")advTL();
   }
 });
+
+/* ---------- 연표 보기 ---------- */
+let V={g:1,what:"ev"};
+function renderTLV(){
+  const W=[["ev","사건"],["pe","시기"],["kg","왕 순서"]];
+  let html=`<div class="panel"><div class="row">${W.map(([k,t])=>`<button class="chip ${V.what===k?"on":""}" data-vw="${k}">${t}</button>`).join("")}</div>
+    ${V.what==="kg"?"":`<div class="row" style="margin-top:8px">${Object.entries(GROUPS).map(([k,n])=>`<button class="chip ${V.g===+k?"on":""}" data-vg="${k}">${n}</button>`).join("")}</div>`}</div>`;
+  if(V.what==="ev")html+=`<div class="panel"><div class="tl">${EVENTS.filter(e=>e.g===V.g).sort((a,b)=>a.v-b.v).map(e=>`<div class="ev"><span class="yr">${evYr(e)}</span>${esc(e.t)}<span class="kg">${esc(e.k)}</span></div>`).join("")}</div></div>`;
+  else if(V.what==="pe")html+=`<div class="panel"><div class="tl">${PERIODS.filter(p=>p.g===V.g).sort((a,b)=>a.f-b.f).map(p=>`<div class="ev"><span class="yr">${ryear(p.f)}~${ryear(p.t)}</span>${esc(p.n)}</div>`).join("")||`<div class="lbl">이 구간에는 정리한 시기가 없습니다.</div>`}</div></div>`;
+  else html+=KING_ORDER.map(o=>`<details><summary><span>${esc(o.c)}</span><span class="cnt">${o.list.length}${o.full?"":" · 주요 왕만"}</span></summary><ol class="korder" style="padding:4px 14px 8px 34px">${o.list.map(k=>`<li><b>${esc(k.n)}</b> <span class="yr">${reignTxt(k)}</span><span class="kk">${esc(kingKw(k))}</span></li>`).join("")}</ol></details>`).join("");
+  $("#app").innerHTML=html;
+  $("#app").querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{V.what=b.dataset.vw;renderTLV()});
+  $("#app").querySelectorAll("[data-vg]").forEach(b=>b.onclick=()=>{V.g=+b.dataset.vg;renderTLV()});
+  addSeg();
+}
 
 /* ---------- 단서 사전 (시대 › 왕별) ----------
    검색창은 한 번만 그리고 결과 목록만 다시 그린다(한글 조합 중에는 기다림). 왕별 카드는 펼칠 때 그린다. */
@@ -5335,7 +5365,7 @@ function renderDict(){
   qi.addEventListener("compositionstart",()=>{D.comp=true});
   qi.addEventListener("compositionend",()=>{D.comp=false;D.q=qi.value;dictSoon()});
   qi.addEventListener("input",()=>{if(D.comp)return;D.q=qi.value;dictSoon()});
-  dictEras();dictResults();
+  dictEras();dictResults();addSeg();
 }
 function dictSoon(){clearTimeout(D.deb);D.deb=setTimeout(dictResults,180)}
 function dictEras(){
