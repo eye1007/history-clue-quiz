@@ -4710,12 +4710,14 @@ const stripYears=t=>t.replace(/\(([^()]*)\)/g,(all,inner)=>{const keep=inner.spl
 const kwHidden=(l,k)=>(store.kwHide||[]).includes(l+"|"+k);   // store는 아래에서 만들어지므로 실행 중에만 부른다
 const KW_AUTO_BY={};(window.KW_AUTO||[]).forEach(([l,k,src,ctx])=>{(KW_AUTO_BY[l]=KW_AUTO_BY[l]||[]).push({k,src,ctx})});
 const noteKws=l=>((LNOTE[l]||[])[1]||"").split(" · ").map(x=>x.trim()).filter(Boolean);
-const kwList=l=>noteKws(l).concat((KW_AUTO_BY[l]||[]).map(x=>x.k)).filter(k=>!kwHidden(l,k));
+// 정답 이름을 가리면 빈칸만 남는 키워드(예: 동명왕의 '주몽', 김영삼 정부의 '문민정부')는 문제·보기로 쓰지 않는다
+const kwBlank=(l,k)=>!/[가-힣A-Za-z0-9]{2,}/.test(maskText(stripYears(k),l).replace(/□/g," "));
+const kwList=l=>noteKws(l).concat((KW_AUTO_BY[l]||[]).map(x=>x.k)).filter(k=>!kwHidden(l,k)&&!kwBlank(l,k));
 const KW_ITEMS=[],REV_ITEMS=[];
 new Set(Object.keys(LNOTE).concat(Object.keys(KW_AUTO_BY))).forEach(l=>{const m=LAB.get(l),era=LABEL_ERA[l];if(!m||!era)return;
   const per=(LNOTE[l]||[""])[0];
-  noteKws(l).forEach(k=>KW_ITEMS.push({id:"K:"+hash(l+"|"+k),kind:"K",era,king:l,kw:k,text:k,note:`${l} · ${per}`,who:l,src:"키워드",img:""}));
-  (KW_AUTO_BY[l]||[]).forEach(x=>KW_ITEMS.push({id:"K:"+hash(l+"|"+x.k),kind:"K",auto:true,era,king:l,kw:x.k,text:x.k,note:`${l}${per?" · "+per:""}`,ctx:x.ctx,csrc:x.src,who:l,src:"키워드",img:""}));
+  noteKws(l).filter(k=>!kwBlank(l,k)).forEach(k=>KW_ITEMS.push({id:"K:"+hash(l+"|"+k),kind:"K",era,king:l,kw:k,text:k,note:`${l} · ${per}`,who:l,src:"키워드",img:""}));
+  (KW_AUTO_BY[l]||[]).filter(x=>!kwBlank(l,x.k)).forEach(x=>KW_ITEMS.push({id:"K:"+hash(l+"|"+x.k),kind:"K",auto:true,era,king:l,kw:x.k,text:x.k,note:`${l}${per?" · "+per:""}`,ctx:x.ctx,csrc:x.src,who:l,src:"키워드",img:""}));
   if(m.type==="king"&&noteKws(l).length+(KW_AUTO_BY[l]||[]).length>=2)REV_ITEMS.push({id:"R:"+l,kind:"R",era,king:l,text:l,note:per,who:l,src:"키워드",img:""})});
 const ALL_ITEMS=CARDS.concat(KW_ITEMS,REV_ITEMS);
 const ALLBYID=Object.fromEntries(ALL_ITEMS.map(c=>[c.id,c]));
