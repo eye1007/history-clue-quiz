@@ -74,7 +74,7 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .auto{font-size:12.5px;color:var(--ok)}
 .sec{font-size:13px;font-weight:600;color:var(--muted,#777);margin-left:6px}
 .sec.slow{color:var(--bad)}
-.result.flash{padding:8px 12px}
+.paired{padding:7px 10px;border-left:3px solid #b59346;background:#fffdf5;border-radius:4px;line-height:1.55;font-size:14px;margin:7px 0}.paired .src{display:block;margin:0 0 2px;word-break:keep-all}.moreinfo summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}.meta>span:last-child{text-align:right}.result.flash{padding:8px 12px}
 .result.flash .big{margin:0}
 .btn.nextbtn{flex:1 1 100%;padding:16px 18px;font-size:18px;font-weight:700;border-radius:12px}
 .btw{border-left:3px solid #c9c2b0;margin:4px 0 10px 10px;padding-left:16px}
@@ -208,6 +208,17 @@ details>summary .cnt{margin-left:auto;font-size:12px;color:var(--muted);font-wei
   .result,.actions{scroll-margin-bottom:68px}
   .kw{margin-top:6px;padding:6px 8px}.kwl{gap:3px}.kwl span{font-size:12px;padding:1px 6px}
 }
+.moreinfo{background:transparent;border:0;margin:4px 0 0}
+.moreinfo>summary{padding:6px 0;margin:0;font-weight:500}
+#qset details>summary:after,.moreinfo>summary:after{content:"▾";margin-left:auto}
+#qset details[open]>summary:after,.moreinfo[open]>summary:after{content:"▴"}
+#qset details>.row{padding:0 10px 9px}
+#qset #examlist{border:0;background:transparent;border-top:1px solid var(--line);border-radius:0}
+#go{min-width:120px}
+#qp .meta{flex-wrap:wrap}
+#qp .paired{overflow-wrap:anywhere}
+#qp .opt{overflow-wrap:anywhere}
+@media(max-width:560px){#go{flex:1}#qp .opt{min-height:44px}}
 </style>
 </head>
 <body>
@@ -7856,7 +7867,7 @@ const KW_AUTO_BY={};(window.KW_AUTO||[]).forEach(([l,k,src,ctx])=>{(KW_AUTO_BY[l
 const noteKws=l=>((LNOTE[l]||[])[1]||"").split(" · ").map(x=>x.trim()).filter(Boolean);
 // 정답 이름을 가리면 빈칸만 남는 키워드(예: 동명왕의 '주몽', 김영삼 정부의 '문민정부')는 문제·보기로 쓰지 않는다
 const kwBlank=(l,k)=>!/[가-힣A-Za-z0-9]{2,}/.test(maskText(stripYears(k),l).replace(/□/g," "));
-const kwList=l=>noteKws(l).concat((KW_AUTO_BY[l]||[]).map(x=>x.k)).filter(k=>!kwHidden(l,k)&&!kwBlank(l,k));
+
 const KW_ITEMS=[],REV_ITEMS=[];
 new Set(Object.keys(LNOTE).concat(Object.keys(KW_AUTO_BY))).forEach(l=>{const m=LAB.get(l),era=LABEL_ERA[l];if(!m||!era)return;
   const per=(LNOTE[l]||[""])[0];
@@ -7926,12 +7937,12 @@ function applyAnswer(id,res){
 }
 // 오늘 출현일이 된 카드: 밀린 날짜 먼저, 같은 날이면 어그로 높은 것 먼저
 function dueCards(list){
-  const t=today();return (list||ALL_ITEMS).filter(c=>{const s=store.cs[c.id];return s&&s.due&&s.due<=t})
+  const t=today();return (list||ALL_ITEMS).filter(c=>{const s=store.cs[c.id];return active(c)&&s&&s.due&&s.due<=t})
     .sort((a,b)=>{const x=store.cs[a.id],y=store.cs[b.id];return x.due!==y.due?(x.due<y.due?-1:1):(y.ag-x.ag)||Math.random()-.5});
 }
 function retestPick(n){
   const t=today(),cand=[];
-  Object.keys(store.cs).forEach(id=>{const s=store.cs[id];if(!ALLBYID[id]||isPending(id)||s.r+s.w===0)return;
+  Object.keys(store.cs).forEach(id=>{const s=store.cs[id];if(!active(ALLBYID[id])||isPending(id)||s.r+s.w===0)return;
     const age=s.ls?dayDiff(s.ls,t):14;if(age<RT_MIN_AGE)return;
     cand.push({id,k:Math.pow(Math.random(),1/(1+2*s.w+Math.min(age,30)/7))})});
   return cand.sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.id);
@@ -7940,7 +7951,7 @@ function retestPick(n){
 function todayRetest(){
   const t=today();
   if(store.rt.date!==t){store.rt={date:t,ids:retestPick(RT_PER_DAY)};save()}
-  return store.rt.ids.map(id=>ALLBYID[id]).filter(c=>c&&!isPending(c.id)&&(store.cs[c.id]||{}).ls!==t);
+  return store.rt.ids.map(id=>ALLBYID[id]).filter(c=>active(c)&&!isPending(c.id)&&(store.cs[c.id]||{}).ls!==t);
 }
 function agLine(r){
   const cls=r.b>r.a?"agup":r.b<r.a?"agdn":"";
@@ -7957,12 +7968,15 @@ const pic=(c,sm,lazy)=>c.img&&IMGS[c.img]?`<img class="pic${sm?" sm":""}" src="$
 const yr=y=>y<0?`기원전 ${-y}`:`${y}`;
 function examName(src){if(!src.includes("-"))return src;const [e,n]=src.split("-");return e==="L"?`강의 슬라이드 ${n}`:`제${e}회 ${n}번`}
 // 같은 문장이 여러 회차에 나왔으면 몇 개 회차인지 보여 준다
-const askText=c=>(c.era==="H"||c.era==="I")?c.text.replace(/\((1[89]|20)\d\d[년.\d~\s]*\)/g,"").replace(YR,y=>/^(1[89]|20)\d\d/.test(y)?"":y).replace(/\s{2,}/g," ").trim():c.text;  // 일제·현대 지문은 연도가 보이면 답이 바로 나온다 — 답한 뒤에는 원문 그대로
+function askText(c){
+  const t=c.text.replace(/\s*\([^()]*→ 정답 [①②③④⑤][^()]*\)/g,"").replace(/^[㉠-㉭]\s*—\s*/,"");
+  return (c.era==="H"||c.era==="I")?t.replace(/\((1[89]|20)\d\d[년.\d~\s]*\)/g,"").replace(YR,y=>/^(1[89]|20)\d\d/.test(y)?"":y).replace(/\s{2,}/g," ").trim():t;
+}
 function srcLine(c){const n=c.exams?[...c.exams].filter(e=>e!=="L").length:0;return examName(c.src)+(n>1?` 외 · ${n}개 회차 출제`:"")}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function whoPath(c){const i=c.who.indexOf(" · ");return i<0?esc(c.who):`${esc(c.who.slice(0,i))}<span class="arrow">›</span>${esc(c.who.slice(i+3))}`}
 
-$("#sub").textContent=`한능검 심화 기출(제62~81회)·강의 단서 ${CARDS.length}장(강의 ${CARDS.filter(c=>c.exam==="L").length}장, 사진 ${CARDS.filter(c=>c.img).length}장) · 연표 사건 ${EVENTS.length}개`;
+$("#sub").textContent=`한능검 심화 62~81회 · 강의 슬라이드`;
 
 /* ---------- 탭 ---------- */
 let tab="quiz", timer=null, tick=null;
@@ -8000,31 +8014,54 @@ function addSeg(){
 }
 function sizeChips(cur,attr){return `<span class="lbl">한 세트</span>`+[10,20,30,50].map(z=>`<button class="chip ${cur===z?"on":""}" data-${attr}="${z}">${z}문제</button>`).join("")}
 
-/* ---------- 왕 맞히기 (4지선다) ---------- */
+/* ---------- 왕 맞히기 ---------- */
 let Q={kind:["C","K","R","A","X"].includes(store.qkind)?store.qkind:"C",slowLv:store.slowLv||"norm",lim:5,ans:null,kq:null,eras:new Set(),exams:new Set(EXAMS),range:"all",fast:!!store.fast,hide:!!store.hideOpts,onlyImg:false,setOpen:true,size:20,
   base:[],pool:[],pos:0,used:new Set(),queue:[],tags:{},i:0,cur:null,opts:[],answered:false,picked:null,started:false,log:[],review:false,
   t0:0,hidAt:0,dt:0,shown:false,flash:false,left:null,paused:false,ag:null};
 const RANGES=[["all","전체"],["due","오늘 복습"],["ag","어그로 높은 순"],["wrong","마지막에 틀림"],["slow","마지막에 느림"]];
 const RANGE_NAME=Object.fromEntries(RANGES);
-function inRange(id){const s=store.cs[id];switch(Q.range){
+function inRange(id,range=Q.range){const s=store.cs[id];switch(range){
   case "due":return isDue(id);case "ag":return agOf(id)>0;
   case "wrong":return !!(s&&s.lr==="w");case "slow":return !!(s&&s.lr==="s");default:return true}}
 function kindItems(){return Q.kind==="K"?KW_ITEMS:Q.kind==="R"?REV_ITEMS:Q.kind==="A"?ALL_ITEMS:CARDS}
-function rangeCount(k){return kindItems().filter(c=>{const s=store.cs[c.id];return k==="due"?isDue(c.id):k==="ag"?agOf(c.id)>0:k==="wrong"?s&&s.lr==="w":k==="slow"?s&&s.lr==="s":true}).length}
-function filtered(){return kindItems().filter(c=>!(c.kind==="K"&&kwHidden(c.king,c.kw))&&(c.kind?Q.kind!=="C"&&!Q.onlyImg:[...c.exams].some(e=>Q.exams.has(e))&&(!Q.onlyImg||c.img))&&(Q.eras.size===0||Q.eras.has(c.era))&&inRange(c.id))}
+function matches(c){
+  if(!active(c)||Q.eras.size&&!Q.eras.has(c.era))return false;
+  if(c.kind){
+    if(Q.kind!=="A")return true;
+    if(Q.onlyImg)return false;
+    if(Q.exams.size===EXAMS.length)return true;
+    if(c.kind==="R")return false;
+    const link=byTopic.get(c.topic);
+    return !!link&&((!!link.lesson&&Q.exams.has("L"))||[...link.exams].some(e=>Q.exams.has(e)));
+  }
+  return (!Q.onlyImg||!!c.img)&&[...c.exams].some(e=>Q.exams.has(e));
+}
+function rangeCount(k){return kindItems().filter(c=>matches(c)&&inRange(c.id,k)).length}
+function filtered(){return kindItems().filter(c=>matches(c)&&inRange(c.id))}
 // 왕 → 키워드: 정답 키워드 1개 + 가까운 다른 왕의 키워드 3개(정답 왕의 키워드와 겹치는 말은 뺀다)
-const kwHead=k=>stripYears(k).replace(/^[『「‘'"]/,"").split(/[\s(『「·]/)[0];
 function makeKwQ(l){
-  const mine=kwList(l),ans=mine[Math.floor(Math.random()*mine.length)],me=LAB.get(l);
-  const heads=mine.map(kwHead).filter(h=>h.length>=2);
-  const clash=k=>{const h=kwHead(k);return heads.includes(h)||mine.some(x=>h.length>=2&&x.includes(h))||heads.some(x=>k.includes(x))};
-  const near=LABELS.filter(m=>m.l!==me.l&&m.type==="king"&&kwList(m.l).length)
-    .map(m=>({m,d:Math.abs(m.key-me.key)+(grp(m.l)===grp(l)?0:400)+Math.random()*8})).sort((a,b)=>a.d-b.d).slice(0,7).map(x=>x.m);
-  const opts=[{t:ans,l}];
-  for(const m of shuffle(near)){if(opts.length===4)break;const k=shuffle(kwList(m.l)).find(k=>!clash(k)&&!opts.some(o=>o.t===k));if(k)opts.push({t:k,l:m.l})}
+  const mine=kwList(l),prev=cs("R:"+l);
+  const repeat=prev?.kw&&mine.includes(prev.kw)&&(isPending("R:"+l)||Q.review);
+  const picks=mine.map(k=>({k,score:Math.random()**(1/kwFor(l,k).priority)})).sort((a,b)=>b.score-a.score);
+  const ans=repeat?prev.kw:picks[0].k;
+  const mineText=mine.map(k=>compact(visibleKw(l,k)));
+  const opts=[{t:ans,l}], seen=new Set(mineText);
+  const me=LAB.get(l);
+  const nearest=a=>a.filter(m=>m!==me).sort((a,b)=>Math.abs(a.key-me.key)-Math.abs(b.key-me.key));
+  const near=nearest(optionPeers(l)).slice(0,8);
+  const peers=shuffle(near).concat(nearest(LABELS.filter(x=>x.type==="king"&&!near.includes(x))));
+  for(const m of peers){
+    if(opts.length===4||opts.length>=2&&!near.includes(m))break;
+    const k=shuffle(kwList(m.l)).find(k=>{
+      const v=compact(visibleKw(m.l,k)), alt=kwFor(m.l,k);
+      return v.length>=2&&!alt.scope&&!seen.has(v)&&!banned(alt).includes(l)&&
+        !mineText.some(x=>x.includes(v)||v.includes(x))&&!kwList(m.l).some(x=>compact(visibleKw(m.l,x))===compact(visibleKw(l,ans)));
+    });
+    if(k){opts.push({t:k,l:m.l});seen.add(compact(visibleKw(m.l,k)))}
+  }
   const all=shuffle(opts);return {ans,opts:all.map(o=>o.t),own:Object.fromEntries(all.map(o=>[o.t,o.l]))};
 }
-const optText=(o,ans)=>Q.kq?(ans?esc(o):plain(maskText(stripYears(o),Q.kq.own[o]))):esc(o);
+const optText=(o,ans)=>Q.kq?esc(ans?studyKw(Q.kq.own[o],o):visibleKw(Q.kq.own[o],o)):esc(o.replace(/\(특정 왕 없음\)|\(시기 무관\)/g,""));
 // 보기 묶음: 같은 나라(시대)끼리 헷갈리게 섞는다
 function grp(l){
   if(/^(고조선|위만 조선)/.test(l))return "고조선";
@@ -8046,48 +8083,99 @@ const BAN=[[/비담/,"신라 선덕 여왕",["신라 진덕 여왕"]],[/남조�
  [/퇴위|양위|대리를 명/,"대한제국 고종",["대한제국 순종"]],[/퇴위|양위/,"대한제국 순종",["대한제국 고종"]],[/정방/,"고려 공민왕",["고려 충목왕","고려 충선왕"]],[/백련|선문염송|유불 일치/,"고려 고종",["고려 희종"]],
  [/여전론|공동 경작/,"조선 순조",["조선 정조"]],[/반정/,"조선 인조",["조선 광해군"]],[/반정/,"조선 광해군",["조선 인조"]],[/백동화|전환국/,"조선 고종",["대한제국 고종"]],[/영문/,"조선 고종",["대한제국 고종"]],
  [/전시과/,"고려 문종",["고려 목종"]],[/금 모으기/,"김대중 정부",["김영삼 정부"]],[/세계 기록 유산/,"최규하 정부·신군부",["이승만 정부"]],[/경성 제국 대학/,"일제 문화 통치기(1920년대)",["일제 민족 말살 통치기(1930~40년대)"]]];
-function banned(c){const t=(c.text||"").replace(/[⟦⟧]/g,""),b=[];
+function banned(c){const t=(c.kw||c.text||"").replace(/[⟦⟧]/g,""),b=[];
   for(const [re,l,x] of BAN)if(c.king===l&&re.test(t))b.push(...x);
   if(c.king==="조선 전기(특정 왕 없음)")b.push("조선 후기(특정 왕 없음)");  // 관청·신분 제도는 후기까지 이어진다
+  if(c.king==="조선 후기(특정 왕 없음)")b.push("조선 전기(특정 왕 없음)");
   if(c.king==="가야(특정 왕 없음)")b.push("삼한");if(c.king==="삼한")b.push("가야(특정 왕 없음)");  // 철·덩이쇠
   return b}
-function makeOptions(c){
-  const me=LAB.get(c.king)||{l:c.king,key:0,type:"generic"};
-  const g=grp(me.l), ban=banned(c), others=LABELS.filter(m=>m.l!==me.l&&!ban.includes(m.l)&&!m.l.split("·").includes(me.l)&&!me.l.split("·").includes(m.l));  // '부여' 정답에 '부여·고구려'는 보기로 안 냄
-  const near=(arr,n)=>arr.map(m=>({m,d:Math.abs(m.key-me.key)+Math.random()*0.5})).sort((a,b)=>a.d-b.d).slice(0,n).map(x=>x.m);
-  let pick;
+// 같은 종류의 답끼리 비교한다. 일제 통치기 등은 무관한 보기를 억지로 채우지 않는다.
+function optionPeers(l){
+  const g=grp(l), me=LAB.get(l);
   if(me.type==="king"){
-    pick=shuffle(near(others.filter(m=>m.type==="king"&&grp(m.l)===g),5)).slice(0,3);
-    if(pick.length<3)pick=pick.concat(shuffle(near(others.filter(m=>m.type==="king"&&!pick.includes(m)),5)).slice(0,3-pick.length));
-  }else{
-    pick=shuffle(near(others.filter(m=>m.type!=="king"&&grp(m.l)===g),4)).slice(0,3);
-    if(pick.length<3)pick=pick.concat(shuffle(near(others.filter(m=>m.type!=="king"&&!pick.includes(m)&&!/부흥 운동/.test(m.l)),5)).slice(0,3-pick.length));
+    if(g==="가야"||g==="후삼국")return LABELS.filter(m=>m.type==="king"&&Math.abs(m.key-me.key)<110);
+    return LABELS.filter(m=>m.type==="king"&&grp(m.l)===g);
   }
-  return [me,...pick].sort((a,b)=>a.key-b.key).map(m=>m.l);
+  const pools=[
+    ["구석기 시대","신석기 시대","청동기 시대","철기 시대"],
+    ["부여","옥저","동예","삼한","고구려(특정 왕 없음)"],
+    ["부여·고구려","동예","옥저","삼한"],
+    ["고구려 부흥 운동(멸망 후)","백제 부흥 운동(멸망 후)"],
+    ["고구려(특정 왕 없음)","백제(특정 왕 없음)","신라(특정 왕 없음)","가야(특정 왕 없음)"],
+    ["통일 신라(특정 왕 없음)","발해(특정 왕 없음)","고려(특정 왕 없음)","조선 전기(특정 왕 없음)"]
+  ];
+  const pool=pools.find(a=>a.includes(l)&&!(l==="고구려(특정 왕 없음)"&&a[0]==="부여")&&!/^(고려|조선 전기)/.test(l));
+  if(pool)return pool.map(x=>LAB.get(x));
+  const alt=/^고려 (무신|원 간섭)|^통일 신라 하대/.test(l)
+    ?["통일 신라 하대(특정 왕 없음)","고려 무신 집권기(명종~고종)","고려 원 간섭기","조선 전기(특정 왕 없음)"]
+    :/^(고조선|위만)/.test(l)?["부여","옥저","동예","삼한"]
+    :["통일 신라(특정 왕 없음)","발해(특정 왕 없음)","고려(특정 왕 없음)","조선 전기(특정 왕 없음)","조선 후기(특정 왕 없음)","일제 강점기 전반"];
+  return alt.map(x=>LAB.get(x));
 }
+function makeOptions(c){
+  const me=LAB.get(c.king),ban=banned(c);
+  const others=optionPeers(c.king).filter(m=>m!==me&&!ban.includes(m.l));
+  const nearest=shuffle(others).sort((a,b)=>Math.abs(a.key-me.key)-Math.abs(b.key-me.key)).slice(0,5);
+  return [me,...shuffle(nearest).slice(0,3)].sort((a,b)=>a.key-b.key).map(m=>m.l);
+}
+// 약점 복습의 우선순위는 유지하고, 전체에서는 강의·기출의 겹치는 단서를 우대한다.
 function orderFor(list){
   if(Q.range==="due")return dueCards(list);
   if(Q.range==="ag")return list.map(c=>({c,k:agOf(c.id)+Math.random()*.9})).sort((a,b)=>b.k-a.k).map(x=>x.c);
-  return shuffle(list);
+  if(Q.range!=="all")return shuffle(list);
+  const t=today(),recent=new Set(),rt=new Set(todayRetest().map(c=>c.id)),chosen=new Map();
+  for(const c of list)if(cs(c.id)?.ls===t)recent.add(c.topic);
+  // 같은 답·핵심어의 표현은 한 바퀴에 하나만. 복습일이 된 카드는 빠뜨리지 않는다.
+  for(const c of shuffle(list)){
+    const prior=chosen.get(c.topic);
+    const quality=x=>(isDue(x.id)?100:rt.has(x.id)?50:0)+(x.printed?3:0)+(x.exam==="L"?2:0)+(x.kind==="K"?2:0)+(x.text.length<85?1:0)+(cs(x.id)?0:3);
+    if(!prior||quality(c)>quality(prior))chosen.set(c.topic,c);
+  }
+  const picks=new Set(chosen.values());
+  return list.filter(c=>picks.has(c)||isDue(c.id)||rt.has(c.id))
+    .map(c=>({c,k:-Math.log(1-Math.random())*(recent.has(c.topic)?10:1)/c.priority}))
+    .sort((a,b)=>a.k-b.k).map(x=>x.c);
 }
-function startQuiz(){Q.base=filtered();Q.pool=orderFor(Q.base);Q.pos=0;Q.used=new Set();Q.started=true;Q.setOpen=false;Q.review=false;loadSet()}
+function startQuiz(){Q.base=filtered();Q.pool=orderFor(Q.base);Q.lastTopics=null;Q.used=new Set();Q.started=true;Q.setOpen=false;Q.review=false;loadSet()}
 // 세트 = (전체 범위일 때) 앞쪽에 오늘 복습·재확인 카드를 섞고, 나머지는 섞은 카드에서 차례로
 function loadSet(){
   const n=Q.size;let front=[];Q.tags={};
+  const avail=c=>!Q.used.has(c.id)&&active(c);
   if(Q.range==="all"){
-    const inF=new Set(Q.base.map(c=>c.id)),ok=c=>inF.has(c.id)&&!Q.used.has(c.id);
+    const inF=new Set(Q.base.map(c=>c.id)),ok=c=>inF.has(c.id)&&avail(c);
     const due=dueCards(Q.base).filter(ok).slice(0,Math.ceil(n*SET_DUE));
     const rt=todayRetest().filter(c=>ok(c)&&!due.includes(c)).slice(0,Math.max(1,Math.round(n*SET_RT)));
     due.forEach(c=>Q.tags[c.id]="rev");rt.forEach(c=>Q.tags[c.id]="rt");
     front=shuffle(due.concat(rt));
   }
-  const rest=[];
-  while(front.length+rest.length<n&&Q.pos<Q.pool.length){const c=Q.pool[Q.pos++];if(!Q.used.has(c.id)&&!front.includes(c))rest.push(c)}
-  Q.queue=front.concat(rest);Q.queue.forEach(c=>Q.used.add(c.id));Q.i=0;Q.log=[];Q.review=false;loadCard();
+  const rest=[], topics=new Set(), prompts=new Set(), source=new Set(),counts=new Map();
+  const key=c=>c.kind?"":c.img?c.img:promptKey(c);
+  function take(c){
+    if(c.topic)topics.add(c.topic);
+    if(key(c))prompts.add(key(c));
+    if(!c.kind)source.add(c.src);
+    counts.set(c.king,(counts.get(c.king)||0)+1);
+    Q.used.add(c.id);
+  }
+  front.forEach(take);
+  const eligible=Q.pool.filter(avail);
+  for(const strict of [true,false]){
+    for(const c of eligible){
+      if(front.length+rest.length>=n)break;
+      if(!avail(c))continue;
+      if(Q.range==="all"){
+        if(topics.has(c.topic)||prompts.has(key(c)))continue;
+        if(strict&&(source.has(c.src)||(counts.get(c.king)||0)>=2||Q.lastTopics?.has(c.topic)))continue;
+      }
+      take(c);rest.push(c);
+    }
+    if(Q.range!=="all"||front.length+rest.length>=n)break;
+  }
+  Q.lastTopics=topics;Q.queue=front.concat(rest);Q.i=0;Q.log=[];Q.review=false;loadCard();
 }
-function poolLeft(){let k=0;for(let j=Q.pos;j<Q.pool.length;j++)if(!Q.used.has(Q.pool[j].id))k++;return k}
+function poolLeft(){return Q.pool.filter(c=>active(c)&&!Q.used.has(c.id)).length}
 const dkBtn=(attr,ans,picked)=>`<button class="opt dk ${picked?"wrong":""}" ${attr}="-1" ${ans?"disabled":""}><b>5</b>모르겠음</button>`;
-function loadCard(){Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.kq=null;Q.dk=false;
+function loadCard(){while(Q.queue[Q.i]&&!active(Q.queue[Q.i]))Q.queue.splice(Q.i,1);Q.cur=Q.queue[Q.i]||null;Q.answered=false;Q.picked=null;Q.kq=null;Q.dk=false;
   if(Q.cur&&Q.cur.kind==="R"){Q.kq=makeKwQ(Q.cur.king);Q.opts=Q.kq.opts;Q.ans=Q.kq.ans}else{Q.opts=Q.cur?makeOptions(Q.cur):[];Q.ans=Q.cur?Q.cur.king:null}
   Q.lim=Q.cur?limitFor(Q.cur,Q.opts):5;
   Q.t0=0;Q.hidAt=0;Q.dt=0;Q.shown=!Q.hide;Q.flash=false;Q.left=null;Q.paused=false;Q.ag=null}
@@ -8106,28 +8194,29 @@ document.addEventListener("visibilitychange",()=>{
 });
 function renderQuiz(){
   if(Q.kind==="X"){renderExam();return}
-  const n=filtered().length;
-  const sum=`${KIND_NAME[Q.kind]} · ${Q.eras.size?[...Q.eras].map(k=>ERAS[k].n).join("·"):"전체 시대"} · ${exSet()?{all:"기출 20회+강의",ex:"기출 20회"}[exSet()]||EXSETS.find(x=>x[0]===exSet())[1]:Q.exams.size>4?`회차 ${Q.exams.size}개`:[...Q.exams].map(exLabel).join("·")} · ${Q.size}문제${Q.range!=="all"?" · "+RANGE_NAME[Q.range]:""}${Q.fast?" · 빠른 모드":""}${Q.hide?" · 보기 가림":""}${Q.onlyImg?" · 사진만":""}`;
+  const available=filtered(),n=Q.range==="all"?new Set(available.map(c=>c.topic)).size:available.length;
   const isC=Q.kind==="C"||Q.kind==="A";
-  let html=`<details class="panel setup" id="qset" ${Q.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(sum)} · 카드 ${n}장</span></summary><div class="body">
+  const sum=[KIND_NAME[Q.kind],Q.eras.size?[...Q.eras].map(k=>ERAS[k].n).join("·"):"전체 시대",Q.size+"문제",Q.range==="all"?"":RANGE_NAME[Q.range],Q.fast?"빠른 모드":"",Q.hide?"보기 가림":"",isC&&Q.onlyImg?"사진만":""].filter(Boolean).join(" · ");
+  const sourceName=(EXSETS.find(x=>x[0]===exSet())||[])[1]||Q.exams.size+"개 회차";
+  let html=`<details class="panel setup" id="qset" ${Q.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(sum)}</span></summary><div class="body">
     <div class="row"><span class="lbl">종류</span>${KINDS.map(([k,t])=>`<button class="chip ${Q.kind===k?"on":""}" data-kind="${k}">${t}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><span class="lbl">시대</span><button class="chip ${Q.eras.size===0?"on":""}" data-era="*">전체</button>${ERA_KEYS.map(k=>`<button class="chip ${Q.eras.has(k)?"on":""}" data-era="${k}">${ERAS[k].n}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px">${sizeChips(Q.size,"size")}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">모드</span><button class="chip ${!Q.fast?"on":""}" data-fast="0">보통</button><button class="chip ${Q.fast?"on":""}" data-fast="1">빠른 모드</button></div>
+    <details id="qmore" ${Q.moreOpen?"open":""}><summary class="lbl">${isC?"출처 "+sourceName+(Q.onlyImg?" · 사진만":"")+" · ":""}${RANGE_NAME[Q.range]} · ${Q.hide?"보기 가림":"바로 보기"}</summary>
     ${isC?`<div class="row" style="margin-top:8px"><span class="lbl">출처</span>${EXSETS.map(([k,t])=>`<button class="chip ${exSet()===k?"on":""}" data-exset="${k}">${t}</button>`).join("")}
       <button class="chip ${Q.onlyImg?"on":""}" data-img="1">사진 문제만</button></div>
-    <div class="row" style="margin-top:8px"><span class="lbl">회차</span>${EXAMS.map(e=>`<button class="chip ex ${Q.exams.has(e)?"on":""}" data-exam="${e}">${e==="L"?"강의":e}</button>`).join("")}</div>`:`<div class="lbl" style="margin-top:6px">${Q.kind==="K"?`핵심 키워드 ${KW_ITEMS.length}개를 보고 나라·왕(정부·시기)을 고릅니다.`:`왕(정부) ${REV_ITEMS.length}명마다 그 왕의 키워드 1개와 가까운 다른 왕의 키워드 3개 중에서 고릅니다.`} 키워드는 일반 지식으로 정리한 것(교재 대조 안 함).</div>`}
+    <details id="examlist" ${Q.exOpen?"open":""} style="margin-top:8px"><summary class="lbl">회차 선택 · ${Q.exams.size}개</summary><div class="row">${EXAMS.map(e=>`<button class="chip ex ${Q.exams.has(e)?"on":""}" data-exam="${e}">${e==="L"?"강의":e}</button>`).join("")}</div></details>`:`<div class="lbl" style="margin-top:6px">${Q.kind==="K"?`핵심 키워드 ${KW_ITEMS.filter(active).length}개를 보고 나라·왕(정부·시기)을 고릅니다.`:`왕(정부) ${REV_ITEMS.filter(active).length}명 중 제시된 왕과 관련된 단서를 고릅니다.`} 강의와 기출에서 겹치는 표현을 먼저 복습합니다.</div>`}
     <div class="row" style="margin-top:8px"><span class="lbl">범위</span>${RANGES.map(([k,t])=>`<button class="chip ${Q.range===k?"on":""}" data-w="${k}">${t}${k==="all"?"":` (${rangeCount(k)})`}</button>`).join("")}</div>
-    <div class="row" style="margin-top:8px">${sizeChips(Q.size,"size")}</div>
-    <div class="row" style="margin-top:8px"><span class="lbl">모드</span><button class="chip ${!Q.fast?"on":""}" data-fast="0">보통</button><button class="chip ${Q.fast?"on":""}" data-fast="1">빠른 모드</button>
-      <span class="lbl" style="margin-left:8px">느림 기준</span>${SLOW_LV.map(([k,t])=>`<button class="chip ${Q.slowLv===k?"on":""}" data-slow="${k}">${t}</button>`).join("")}</div>
-    <div class="row" style="margin-top:8px"><span class="lbl">보기</span><button class="chip ${!Q.hide?"on":""}" data-hide="0">바로 보기</button><button class="chip ${Q.hide?"on":""}" data-hide="1">가리고 먼저 떠올리기</button></div>
-    <div class="lbl" style="margin-top:6px">느림 기준은 지문 길이에 맞춰 문제마다 다릅니다(짧은 지문 약 5초, 긴 지문 최대 20초${Q.slowLv!=="norm"?`, ×${SLOW_LV.find(x=>x[0]===Q.slowLv)[2]}`:""}). ${Q.fast?`빠른 모드: 기준 안에 맞히면 해설 없이 바로 다음 · 느리거나 틀리면 해설.`:`맞혀도 자동으로 넘어가지 않습니다. 해설을 보고 다음을 누르세요.`} ${Q.range==="all"?`세트 앞쪽에 오늘 복습(최대 ${Math.ceil(Q.size*SET_DUE)}장)·재확인(최대 ${Math.max(1,Math.round(Q.size*SET_RT))}장) 카드를 섞습니다.`:""}</div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="go" ${n?"":"disabled"}>${Q.started?"처음부터 다시 섞기":"시작"}</button><span class="lbl">카드 ${n}장 · 오늘 복습 ${dueCards().length}장</span></div></div></details>`;
+    <div class="row" style="margin-top:8px"><span class="lbl">느림 기준</span>${SLOW_LV.map(([k,t])=>`<button class="chip ${Q.slowLv===k?"on":""}" data-slow="${k}">${t}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">보기</span><button class="chip ${!Q.hide?"on":""}" data-hide="0">바로 보기</button><button class="chip ${Q.hide?"on":""}" data-hide="1">가리고 먼저 떠올리기</button></div></details>
+    <div class="row" style="margin-top:12px"><button class="btn" id="go" ${n?"":"disabled"}>${Q.started?"다시 섞기":n?Math.min(Q.size,n)+"문제 시작":"시작"}</button><span class="lbl">${Q.range==="all"?"단서 "+n.toLocaleString("ko-KR")+"개":"카드 "+n+"장"} · 오늘 복습 ${rangeCount("due")}장</span></div><div class="lbl" style="margin-top:6px">${Q.fast?"빠른 정답은 자동으로 넘어갑니다. ":""}${Q.range==="all"?"복습할 카드와 강의·기출에 함께 나온 단서를 우선합니다.":""}</div></div></details>`;
   if(Q.started){
     if(!Q.cur) html+=quizSummary();
     else{
       const c=Q.cur, ans=Q.answered, ok=ans&&Q.picked===Q.ans;
       html+=`<div class="panel" id="qp"><div class="meta"><span>${Q.i+1} / ${Q.queue.length}${Q.review?" · 다시 풀기":""} ${cardTag(c)}</span><span>${ans?srcLine(c):""}</span></div>
-        ${c.kind==="K"?`<div class="clue kwq">${ans?esc(c.kw):plain(maskText(stripYears(c.kw),c.king))}</div><div class="q">이 키워드는 어느 나라, 어느 왕(정부·시기) 때일까요?</div>`
+        ${c.kind==="K"?`<div class="clue kwq">${c.scope?esc(c.scope)+" · ":""}${ans?esc(studyKw(c.king,c.kw)):esc(visibleKw(c.king,c.kw))}</div><div class="q">이 키워드는 어느 나라, 어느 왕(정부·시기) 때일까요?</div>`
          :c.kind==="R"?`<div class="clue kwq">${esc(c.king)}</div><div class="q">이 왕(정부·시기)과 관련된 것은?</div>`
          :`${pic(c)}${c.img?`<div class="q">${ans?marked(c.text):plain(maskText(askText(c),c.king))}</div>`:`<div class="clue">${ans?marked(c.text):plain(maskText(askText(c),c.king))}</div>
         <div class="q">어느 나라, 어느 왕(정부·시기) 때일까요?</div>`}`}`;
@@ -8136,7 +8225,7 @@ function renderQuiz(){
           return `<button class="opt ${cls}${Q.kq?" kwopt":""}" data-pick="${i}" ${ans?"disabled":""}><b>${i+1}</b>${optText(o,ans)}${ans&&Q.kq&&o!==Q.ans?`<small class="own">${esc(Q.kq.own[o])}</small>`:""}</button>`}).join("")}${dkBtn("data-pick",ans,ans&&Q.dk)}</div>`;
       const slow=ok&&Q.dt>=Q.lim;
       const sec=`<span class="sec ${slow?"slow":""}">${Q.dt.toFixed(1)}초 / 기준 ${Q.lim}초${slow?" · 느림":""}</span>`;
-      const head=c.kind==="R"?Q.ans:c.king;
+      const head=c.kind==="R"?studyKw(c.king,Q.ans):c.king;
       if(ans&&Q.flash){
         html+=`<div class="result ok flash"><div class="big">정답 ${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}</div>
           <div class="actions"><button class="btn nextbtn" id="next">다음 ▶</button></div>`;
@@ -8144,17 +8233,19 @@ function renderQuiz(){
         const cd=Q.paused?`<span class="auto">자동 넘김 멈춤 — 다 보면 다음을 누르세요</span>`
           :Q.left!=null?`<span class="auto"><span class="cd">${Q.left}초 뒤 다음 문제</span> <button class="linkbtn" id="stopauto">멈춤</button></span>`:"";
         html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}${Q.dk?`<div class="note"><b>모르겠음</b> — 틀린 것으로 기록했습니다.</div>`:""}
-          ${c.kind?`<div class="path">${badge(c.era)} ${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok&&!Q.dk?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}${c.auto?`<div class="note">나온 단서: ${esc(c.ctx)}${c.ctx.length>=120?"…":""} <span class="src">(${examName(c.csrc)})</span></div>`:""}
-            ${c.kind==="K"||c.kind==="R"?`<div class="kwhide">${c.kind==="K"?`<button class="linkbtn" id="kwhide">이 키워드 빼기</button>`:`<button class="linkbtn" id="kwhide">정답 키워드 '${esc(Q.ans)}' 빼기</button>`} <span class="lbl">어느 왕인지 알 수 없는 키워드면 빼 주세요</span></div>`:""}`
-            :`<div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(c.note)}</div>`}${orderBox(c,Q.dk?null:Q.kq?Q.kq.own[Q.picked]:Q.picked)}${kwBox(c.king,c.kind?Q.ans&&c.kind==="R"?Q.ans:c.kw:null)}</div>
+          ${c.kind?`<div class="path">${badge(c.era)} ${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok&&!Q.dk?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}
+            `
+            :`<div class="path">${badge(c.era)} ${whoPath(c)}</div><div class="note">${esc(cleanNote(c.note))}</div>`}${pairedClue(c)}<details class="moreinfo"><summary>왕 순서 · 전후 사건 · 핵심어</summary>${orderBox(c,Q.dk?null:Q.kq?Q.kq.own[Q.picked]:Q.picked)}${kwBox(c.king,c.kind==="R"?Q.ans:c.kw)}${c.kind?`<div class="kwhide"><button class="linkbtn" id="kwhide">이 키워드 빼기</button></div>`:""}</details></div>
           <div class="actions"><button class="btn nextbtn" id="next">다음 ▶</button></div>`;
       }
-      html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~4 선택 · 5 모르겠음 · Enter 다음</div></div>`;
+      html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~${Q.opts.length} 선택 · 5 모르겠음 · Enter 다음</div></div>`;
     }
   }
   $("#app").innerHTML=html;
   const app=$("#app");
   $("#qset").ontoggle=e=>{Q.setOpen=e.target.open};
+  $("#qmore").ontoggle=e=>{Q.moreOpen=e.target.open};
+  const exlist=$("#examlist");if(exlist)exlist.ontoggle=e=>{Q.exOpen=e.target.open};
   keepInView("#qp",Q.answered?"#qp .actions":null);
   app.querySelectorAll("[data-era]").forEach(b=>b.onclick=()=>{const k=b.dataset.era;if(k==="*")Q.eras.clear();else(Q.eras.has(k)?Q.eras.delete(k):Q.eras.add(k));renderQuiz()});
   app.querySelectorAll("[data-exset]").forEach(b=>b.onclick=()=>{const k=b.dataset.exset;Q.exams=new Set(EXSETS.find(x=>x[0]===k)[2]);renderQuiz()});
@@ -8174,7 +8265,7 @@ function renderQuiz(){
   const sa=$("#stopauto");if(sa)sa.onclick=()=>{clearAuto();Q.paused=true;Q.left=null;renderQuiz()};
   const ns=$("#nextset");if(ns)ns.onclick=()=>{loadSet();renderQuiz()};
   const rs=$("#reviewset");if(rs)rs.onclick=()=>{const ids=new Set(Q.log.filter(x=>!x.ok||x.slow).map(x=>x.id));
-    Q.queue=Q.queue.filter(c=>ids.has(c.id));Q.i=0;Q.log=[];loadCard();Q.review=true;renderQuiz()};   // 남은 카드(Q.pool·Q.pos)는 그대로 둔다
+    Q.queue=Q.queue.filter(c=>active(c)&&ids.has(c.id));Q.i=0;Q.log=[];Q.review=true;loadCard();renderQuiz()};   // 남은 카드(Q.pool)는 그대로 둔다
   // 시계: 사진 카드는 사진이 뜬 뒤 시작. 다음 카드 사진은 미리 받아 둔다.
   if(Q.cur&&!Q.answered&&!Q.t0){const im=app.querySelector("#qp img.pic");
     if(im&&!im.complete){im.addEventListener("load",startClock,{once:true});im.addEventListener("error",startClock,{once:true})}else startClock()}
@@ -8193,11 +8284,12 @@ function keepInView(top,bottom){
   const b=bottom&&$(bottom);if(b&&b.getBoundingClientRect().bottom>window.innerHeight-80)b.scrollIntoView({block:"nearest"});
 }
 function pickQuiz(i){
-  if(!Q.cur||Q.answered||!Q.shown)return;
+  if(!Q.cur||Q.answered||!Q.shown||i>=Q.opts.length)return;
   const c=Q.cur;startClock();Q.dk=i<0;Q.picked=i<0?null:Q.opts[i];Q.answered=true;const ok=!Q.dk&&Q.picked===Q.ans;
   Q.dt=(performance.now()-Q.t0)/1000;const slow=ok&&Q.dt>=Q.lim;
   if(!c.kind){const st=store.stats[c.era]||(store.stats[c.era]=[0,0]);st[0]++;if(ok)st[1]++}else{const k=store.kws||(store.kws={});const st=k[c.kind]||(k[c.kind]=[0,0]);st[0]++;if(ok)st[1]++}bumpDay(ok);
   Q.ag=applyAnswer(c.id,!ok?"w":slow?"s":"ok");
+  if(c.kind==="R")cs(c.id).kw=Q.ans;
   Q.log.push({id:c.id,ok,dt:Q.dt,slow});save();
   clearAuto();
   if(ok&&Q.fast&&!slow){Q.flash=true;renderNav();renderQuiz();timer=setTimeout(()=>{if(tab==="quiz"&&Q.cur===c&&Q.answered)nextQuiz()},FLASH_MS);return}
@@ -8209,7 +8301,7 @@ function quizSummary(){
   const missed=L.filter(x=>!x.ok).map(x=>ALLBYID[x.id]).filter(Boolean);
   const slowC=L.filter(x=>x.slow).map(x=>ALLBYID[x.id]).filter(Boolean);
   const okT=L.filter(x=>x.ok&&x.dt).map(x=>x.dt),avg=okT.length?okT.reduce((a,b)=>a+b,0)/okT.length:0;
-  const item=(c,extra)=>`<div class="item"><div class="big" style="font-size:16px">${esc(c.king)} ${extra||""}</div>${pic(c,1)}<div class="t">${c.kind==="R"?"왕 → 키워드 문제":marked(c.text)}</div><div class="src">${badge(c.era)} ${c.kind?KIND_NAME[c.kind]:whoPath(c)} · 어그로 ${agOf(c.id)}</div>${c.kind?kwBox(c.king,c.kw):""}</div>`;
+  const item=(c,extra)=>`<div class="item"><div class="big" style="font-size:16px">${esc(c.king)} ${extra||""}</div>${pic(c,1)}<div class="t">${c.kind==="R"?esc(cs(c.id)?.kw||"왕 → 키워드 문제"):marked(c.text)}</div><div class="src">${badge(c.era)} ${c.kind?KIND_NAME[c.kind]:whoPath(c)} · 어그로 ${agOf(c.id)}</div>${c.kind?kwBox(c.king,c.kw):""}</div>`;
   return `<div class="panel"><b>세트 완료</b> — ${L.length}문제 중 ${okN}개 정답${okT.length?` · 맞힌 문제 평균 ${avg.toFixed(1)}초 · 기준 넘은 것 ${slowC.length}개`:""}
     ${missed.length?`<div class="lbl" style="margin-top:8px">틀린 문제 ${missed.length}개</div>`+missed.map(c=>item(c)).join(""):`<div class="lbl" style="margin-top:8px">전부 맞혔습니다.</div>`}
     ${slowC.length?`<div class="lbl" style="margin-top:8px">맞혔지만 느린 문제 ${slowC.length}개</div>`+slowC.map(c=>item(c,`<span class="sec slow">${L.find(x=>x.id===c.id).dt.toFixed(1)}초</span>`)).join(""):""}
@@ -8241,6 +8333,112 @@ function xExplain(q){
   const body=L.filter(c=>!used.has(c)&&c.src===q.id&&!/^원래 지문:/.test(c.note)).slice(0,4);
   return {opt,body};
 }
+// 강의에서 표시한 단서와 같은 답의 기출을 연결한다. 원본 카드와 학습 id는 유지한다.
+const compact=t=>t.replace(/십층/g,"10층").replace(/구층/g,"9층").replace(/오층/g,"5층").replace(/삼층/g,"3층").replace(/[^가-힣a-zA-Z0-9]/g,"").toLowerCase();
+const cueKey=t=>compact(t.replace(/\([^()]*\)/g,""));
+const marks=c=>Array.from(c.text.matchAll(/⟦(.+?)⟧/g),m=>m[1]);
+const studyKw=(l,k)=>l==="조선 태종"&&k==="6조 직계제"?k+" 최초 실시":k;
+const cleanNote=t=>t.replace(/\(정답\s*[①②③④⑤]\)/g,"").replace(/,?\s*정답\s*[①②③④⑤],?\s*/g,"").replace(/^원래 지문:\s*/,"").replace(/^\s*[.·]\s*$/,"").trim();
+const visibleKw=(l,k)=>maskText(stripYears(studyKw(l,k)),l).replace(/[⟦⟧]/g,"").trim();
+const promptKey=c=>compact(maskText(askText(c),c.king));
+const byTopic=new Map(), byLabel=new Map(), quizKeywords=new Map();
+const kwFor=(l,k)=>quizKeywords.get(l+"|"+k);
+const kwList=l=>(byLabel.get(l)||[]).filter(c=>!kwHidden(l,c.kw)).map(c=>c.kw);
+const active=c=>!!c&&!c.skip&&(c.kind==="K"?!kwHidden(c.king,c.kw):c.kind==="R"?(byLabel.get(c.king)||[]).some(k=>!kwHidden(c.king,k.kw)):true);
+const topicOf=(l,t)=>l+"|"+t;
+function prepareStudy(){
+  const topics=new Map(), printed=new Map(), sentences=new Map(), owners=new Map();
+  const add=(map,k,v)=>{if(!map.has(k))map.set(k,new Set());map.get(k).add(v)};
+  for(const q of XQ)for(const s of q.opts)if(s&&s.length>=6)printed.set(q.id+"|"+compact(s),s);
+  for(const c of CARDS){
+    // 문맥 없이 시기를 확정할 수 없는 단서는 원본 사전과 기출에서만 본다.
+    const t=promptKey(c);
+    // 양반전, 누각박사, 고조선 관직, 일본 원정, 9주 5소경의 중복 라벨은 한쪽만 출제.
+    if(!c.img&&(/독립운동자금.*독립공채/.test(t)||(/6조직계제/.test(t)&&!/처음|다시|부활/.test(t))||
+       /^(1i19ohs|1wt1y07|1ayul03|3koje0|1cfe1xj|1t96utq)$/.test(c.id)))c.skip=true;
+    if(!c.img&&!c.skip)add(sentences,t,c.king);
+    c.printed=[c.src,...c.more].find(s=>printed.has(s+"|"+compact(c.text)));
+    c.terms=marks(c).map(cueKey).filter(k=>k.length>=2&&!/^\d+$/.test(k));
+    if(c.exam!=="L"||c.img||c.skip)continue;
+    for(const key of c.terms){
+      const id=topicOf(c.king,key), old=topics.get(id);
+      if(!old||c.note.includes("⚡"))topics.set(id,c);
+    }
+  }
+  const anchors=new Map();
+  for(const [id,c] of topics){
+    if(!anchors.has(c.king))anchors.set(c.king,[]);
+    anchors.get(c.king).push(id.split("|")[1]);
+  }
+  for(const c of CARDS){
+    const t=promptKey(c);
+    if(!c.img&&sentences.get(t)?.size>1)c.skip=true;
+    if(c.skip)continue;
+    const keys=(anchors.get(c.king)||[]).filter(k=>c.terms.includes(k)||(k.length>=3&&c.terms.some(v=>v.includes(k))));
+    keys.sort((a,b)=>b.length-a.length);
+    const key=keys[0]||c.terms.slice().sort((a,b)=>b.length-a.length)[0];
+    c.topic=c.img?c.id:topicOf(c.king,key||t);
+    if(!c.img){
+      add(owners,c.topic,c);
+      for(const term of new Set([...keys,...c.terms]))add(owners,topicOf(c.king,term),c);
+    }
+
+  }
+  for(const [id,items] of owners){
+    const list=[...items],exams=new Set(list.flatMap(c=>[...c.exams]).filter(e=>e!=="L"));
+    const example=list.filter(c=>c.printed||c.exam!=="L").sort((a,b)=>Number(!!b.printed)-Number(!!a.printed)||a.text.length-b.text.length)[0];
+    const lesson=topics.get(id);
+    byTopic.set(id,{lesson,example,n:exams.size,exams,primary:list.some(c=>c.topic===id)});
+  }
+  const kwOwners=new Map();
+  for(const c of KW_ITEMS){
+    const v=visibleKw(c.king,c.kw), k=cueKey(stripYears(c.kw));
+    const alias={율령반포:"율령",태학설립:"태학",규장각검서관:"규장각",불교수용:"불교",불교공인:"불교",사유재산계급발생:"사유재산과계급",동굴막집:"막집","9서당10정":"9서당과10정"};
+    const id=x=>topicOf(c.king,x),short=k.replace(/(설치|설립|반포|창건|시행|편찬|제정|연호|창설|건립|축조|실시|도입|창간)$/,"");
+    c.topic=id(k);
+    if(!c.auto&&!byTopic.has(c.topic)){
+      const match=alias[k]||(short.length>=3?short:"");
+      if(match&&byTopic.has(id(match)))c.topic=id(match);
+    }
+    const link=byTopic.get(c.topic);
+    // 자동 추출 조각은 강의나 복수 회차에서 재확인된 짧은 단서만 쓴다.
+    if(c.auto&&(!link||!link.primary||(!link.lesson&&(link.n<2||!link.example?.terms.includes(k)))||v.length>18||/돌을 벽돌 모양으로 다듬어|김정일 국방위원장|세계사의 보편적인 발전 법칙|시민군|민의원과 참의원|알천의 물|불교사를 중심|김부를 경주의 사심관|옮기며|노동 단체로부터|당시 대통령|야당 총재|야간 통행금지|야간통행금지|단독 정부|보통 선거|^철제 무기$|^향교$|^정방을 폐지$|[□…]|(에서|에게|하고|하며|으로|하는|했던|한|하던|이후|통해|위해|대한|새겨진|맞아|통하지|당시|되었|하였다|했다)$/.test(v)))c.skip=true;
+    if(!k||/^□+ (내각|국제)$/.test(v)||/^(군장|순장|향교|양전|전성기의기틀|그의시호가새겨진문화유산|조선총독부|호우명그릇|5부족연맹|1책12법|형사취수제|진번임둔복속)$/.test(k)||
+      (c.king==="고려 충목왕"&&k.includes("원각사지"))||k==="독립공채")c.skip=true;
+    if(!c.skip)add(kwOwners,compact(v),c.king);
+  }
+  const seen=new Set(),seenTopic=new Set();
+  for(const c of KW_ITEMS){
+    if(c.skip)continue;
+    const v=visibleKw(c.king,c.kw), ls=kwOwners.get(compact(v)), lk=topicOf(c.king,compact(v));
+    if(ls.size>1){
+      if(new Set([...ls].map(grp)).size===ls.size&&[...ls].every(l=>LAB.get(l).type==="king"))c.scope=grp(c.king);
+      else if(LAB.get(c.king).type!=="king"||[...ls].filter(l=>LAB.get(l).type==="king").length!==1)c.skip=true;
+    }
+    if(seen.has(lk)||c.auto&&seenTopic.has(c.topic))c.skip=true;
+    if(c.skip)continue;
+    seen.add(lk);seenTopic.add(c.topic);
+    if(!byLabel.has(c.king))byLabel.set(c.king,[]);
+    byLabel.get(c.king).push(c);
+    quizKeywords.set(topicOf(c.king,c.kw),c);
+  }
+  for(const c of ALL_ITEMS){
+    const link=byTopic.get(c.topic), lesson=link?.lesson;
+    c.priority=1+(lesson?2:0)+(lesson?.note.includes("⚡")?3:0)+Math.max(0,Math.min(3,(link?.n||0)-1))+(lesson&&link.n?3:0)+(c.printed?1:0);
+    if(c.kind==="R")c.topic=c.id;
+  }
+}
+function pairedClue(c){
+  const k=c.kind==="R"?kwFor(c.king,Q.ans):c,link=byTopic.get(k?.topic);
+  if(!link)return "";
+  const {lesson,example,n}=link;
+  const other=k?.kind?(example||lesson):c.exam==="L"?example:lesson;
+  const head=[lesson?(lesson.note.includes("⚡")?"⚡ 강의":"강의")+" "+lesson.src.slice(2):"",n>1?n+"개 회차":""].filter(Boolean);
+  if(!other||(!k?.kind&&promptKey(c)===promptKey(other)))return head.length?'<div class="src">'+esc(head.join(" · "))+'</div>':"";
+  if(other.printed||other!==lesson)head.push(examName(other.printed||other.src)+(other.printed?" 선택지":" 단서"));
+  return '<div class="paired"><span class="src">'+esc(head.join(" · "))+'</span><div>'+marked(other.text)+'</div></div>';
+}
+prepareStudy();
 xEras();
 let X={eras:new Set(),exams:new Set(XQ_EXAMS),order:store.xOrder==="mix"?"mix":"seq",range:"all",size:20,started:false,setOpen:true,queue:[],i:0,picked:null,answered:false,log:[]};
 const xs=()=>isObj(store.xq)?store.xq:(store.xq={});   // xq[id] = [푼 횟수, 틀린 횟수, 마지막 결과 1/0]
@@ -8708,7 +8906,7 @@ function dictResults(){
 /* ---------- 오답 노트 (어그로 높은 순) ---------- */
 let W={all:false};
 function renderWrong(){
-  const pool=ALL_ITEMS.filter(c=>isPending(c.id));
+  const pool=ALL_ITEMS.filter(c=>active(c)&&isPending(c.id));
   let hi=0,mid=0,lo=0;pool.forEach(c=>{const a=agOf(c.id);if(a>=7)hi++;else if(a>=4)mid++;else if(a>=1)lo++});
   const ranked=pool.map(c=>({c,k:agOf(c.id)+(isDue(c.id)?.5:0)})).sort((a,b)=>b.k-a.k).map(x=>x.c);
   const due=dueCards().length,show=W.all?ranked:ranked.slice(0,30);
@@ -8718,8 +8916,8 @@ function renderWrong(){
     <div class="lbl" style="margin-top:6px">틀리면 +${AG_WRONG}, 맞혔지만 느림 기준(지문 길이에 따라 4~20초)을 넘으면 +${AG_SLOW}, 빨리 맞히면 −1. 출현일에 세 번 연속 맞히고 어그로 0이면 졸업합니다. 줄을 누르면 카드가 펼쳐집니다.</div></div>`;
   if(!pool.length)html+=`<div class="panel empty">어그로가 남은 카드가 없습니다.</div>`;
   else html+=`<div class="panel tight">${show.map(c=>{const s=store.cs[c.id],a=s.ag||0;
-    return `<details class="agd"><summary class="agrow"><span class="w"><b>${esc(c.king)}</b><span>${c.kind?`[${KIND_NAME[c.kind]}] `:""}${c.kind==="R"?"키워드 고르기":esc(c.text.replace(/[⟦⟧]/g,"").slice(0,38))}${c.text.length>38?"…":""}</span><span class="sm">틀림 ${s.w} · 맞힘 ${s.r}${s.due?` · 다음 ${mmdd(s.due)}`:""}</span></span><span class="meter"><i style="width:${a*10}%"></i></span><span class="v">${a}</span></summary>
-      <div class="item">${pic(c,1,1)}${c.kind==="R"?"":`<div class="t">${marked(c.text)}</div>`}<div class="src">${badge(c.era)} ${c.kind?KIND_NAME[c.kind]:whoPath(c)} · ${esc(c.note)}${c.kind?"":" · "+examName(c.src)}</div>${kwBox(c.king,c.kw)}</div></details>`}).join("")}
+    return `<details class="agd"><summary class="agrow"><span class="w"><b>${esc(c.king)}</b><span>${c.kind?`[${KIND_NAME[c.kind]}] `:""}${c.kind==="R"?esc(s.kw||"키워드 고르기"):esc(c.text.replace(/[⟦⟧]/g,"").slice(0,38))}${c.text.length>38?"…":""}</span><span class="sm">틀림 ${s.w} · 맞힘 ${s.r}${s.due?` · 다음 ${mmdd(s.due)}`:""}</span></span><span class="meter"><i style="width:${a*10}%"></i></span><span class="v">${a}</span></summary>
+      <div class="item">${pic(c,1,1)}${c.kind==="R"?"":`<div class="t">${marked(c.text)}</div>`}<div class="src">${badge(c.era)} ${c.kind?KIND_NAME[c.kind]:whoPath(c)} · ${esc(cleanNote(c.note))}${c.kind?"":" · "+examName(c.src)}</div>${kwBox(c.king,c.kw)}</div></details>`}).join("")}
     ${ranked.length>30?`<button class="linkbtn" id="wall">${W.all?"접기":`전체 ${ranked.length}장 보기`}</button>`:""}</div>`;
   $("#app").innerHTML=html;
   const go=r=>{Q.range=r;Q.kind="A";Q.eras.clear();Q.exams=new Set(EXAMS);Q.onlyImg=false;tab="quiz";startQuiz();render()};
@@ -8733,7 +8931,7 @@ function bar(name,s,color){const p=s[0]?Math.round(s[1]/s[0]*100):0;return `<div
 function renderStat(){
   const t=store.days[today()]||[0,0];
   const days=Object.keys(store.days).sort().slice(-7).reverse();
-  const ids=Object.keys(store.cs).filter(id=>ALLBYID[id]);
+  const ids=Object.keys(store.cs).filter(id=>active(ALLBYID[id]));
   const sched=ids.filter(id=>store.cs[id].due).length,pend=ids.filter(isPending).length,seen=ids.length;
   $("#app").innerHTML=`<div class="panel"><b>오늘</b> ${t[0]}문제 중 ${t[1]}개 정답${t[0]?` (${Math.round(t[1]/t[0]*100)}%)`:""}</div>
     <div class="panel"><b>어그로 복습</b><div class="lbl" style="margin-top:4px">푼 카드 ${seen}장 · 어그로·일정 남은 카드 ${pend}장 · 복습 일정 ${sched}장 · 오늘 복습 ${dueCards().length}장 · 오늘 재확인 ${todayRetest().length}장</div></div>
