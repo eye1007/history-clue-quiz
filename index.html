@@ -9023,7 +9023,8 @@ const groupsSel=()=>T.groups.size?[...T.groups]:Object.keys(GROUPS).map(Number);
 // 앞뒤를 확실히 가릴 수 있는 두 사건인지(같은 해인데 달을 모르면 안 됨)
 const clear=(a,b)=>a.y!==b.y||(a.m>0&&b.m>0&&a.v!==b.v);
 // 두 보기의 간격 한도(년). 구간마다 사건이 촘촘한 정도가 달라 따로 둔다
-const GAP={1:60,2:50,3:35,4:25,5:30,6:5,7:7,8:9};
+// 옛 시대는 사건 사이가 원래 넓어서(고대는 두 칸에 보통 30년, 넓으면 70년) 한도도 넓다. 개항기부터는 거의 해마다 사건이 있어 좁게 둔다
+const GAP={1:130,2:75,3:80,4:45,5:55,6:5,7:7,8:9};
 // 사이 사건: A → ? → C. 보기 = 사이에 있는 사건 1개 + A 앞·C 뒤의 가까운 사건 3개(사이에 드는 다른 사건은 보기에 넣지 않음)
 function makeBetween(){
   const gs=groupsSel();
@@ -9055,16 +9056,16 @@ function makeKBetween(){
 function makeFirst(){
   const gs=groupsSel(),r=Math.random(),fresh=(a,b)=>{const k="1st|"+[a,b].sort().join("|");if(T.usedT.has(k))return false;T.usedT.add(k);return true};
   const evQ=()=>{for(let t=0;t<120;t++){const g=gs[rint(gs.length)],ev=EVENTS.filter(e=>e.g===g).sort((x,y)=>x.v-y.v);if(ev.length<3)continue;
-      const X=pickWeighted(ev),i=ev.indexOf(X),j=i+(Math.random()<0.5?-1:1)*(1+rint(3));if(j<0||j>=ev.length)continue;
+      const X=pickWeighted(ev),i=ev.indexOf(X),j=i+(Math.random()<0.5?-1:1)*(1+rint(g<6?4:3));if(j<0||j>=ev.length)continue;
       const Y=ev[j];if(!clear(X,Y)||Math.abs(X.y-Y.y)>GAP[g]||!fresh(X.t,Y.t))continue;
       return {type:"first",what:"ev",g,q:"먼저 일어난 사건은?",items:shuffle([X,Y]).map(e=>({t:e.t,when:evYr(e),v:e.v,k:e.k}))}}return null};
   if(r>=0.6&&r<0.85){const ps=kingPools();for(let t=0;t<40&&ps.length;t++){const o=ps[rint(ps.length)],L=o.list,i=rint(L.length),j=i+(Math.random()<0.5?-1:1)*(1+rint(2));
-    if(j<0||j>=L.length||L[i].f===L[j].f||Math.abs(L[i].f-L[j].f)>120||!fresh(o.c+L[i].n,o.c+L[j].n))continue;const pre=o.c==="대한민국 정부"?"":o.c+" ";
+    if(j<0||j>=L.length||L[i].f===L[j].f||Math.abs(L[i].f-L[j].f)>(o.c==="고구려"||o.c==="백제"||o.c==="신라"?200:120)||!fresh(o.c+L[i].n,o.c+L[j].n))continue;const pre=o.c==="대한민국 정부"?"":o.c+" ";
     return {type:"first",what:"king",q:"먼저 즉위한 왕(정부)은?",items:shuffle([L[i],L[j]]).map(k=>({t:pre+k.n,when:reignTxt(k),v:k.f,k:kingKw(k)}))}}}
   // 시기: 고른 구간 안에서, 시작한 차례가 바로 옆이거나 하나 건너인 것끼리만
   if(r>=0.85){const P=PERIODS.filter(p=>p.f>-200&&gs.includes(p.g)).sort((a,b)=>a.f-b.f);
     for(let t=0;t<40&&P.length>1;t++){const i=rint(P.length),j=i+1+rint(2);if(j>=P.length)continue;const X=P[i],Y=P[j];
-      if(Math.abs(X.g-Y.g)>1||X.f===Y.f||Y.f-X.f>(X.g===1?130:X.g<4?100:45)||!fresh(X.n,Y.n))continue;
+      if(Math.abs(X.g-Y.g)>1||X.f===Y.f||(j-i>1&&Y.f-X.f>(X.g<4?170:X.g<6?100:45))||!fresh(X.n,Y.n))continue;
       return {type:"first",what:"period",q:"먼저 시작된 시기는?",items:shuffle([X,Y]).map(p=>({t:p.n,when:`${ryear(p.f)}~${ryear(p.t)}`,v:p.f,k:""}))}}}
   return evQ()||makeBetween();
 }
