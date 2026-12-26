@@ -115,6 +115,8 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .htl .e:after{content:"";position:absolute;left:50%;width:2px;height:10px;background:#8d8778;margin-left:-1px}
 .htl .up:after{bottom:0}.htl .dn:after{top:0}
 .htl .e.me span{font-weight:800;color:var(--ink);background:var(--mark);border-radius:4px;padding:1px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.htl .e small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:1px}
+.htl .e.pk span{color:var(--bad);text-decoration:underline;text-underline-offset:3px}
 .htl .e.me:after{width:4px;margin-left:-2px;background:var(--bad)}
 .htl .bar{grid-row:2;grid-column:1/-1;display:flex;height:22px;border-radius:4px;overflow:hidden;color:#fff;font-size:11.5px;font-weight:700;line-height:22px}
 .htl .bar i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;min-width:0}
@@ -8867,12 +8869,18 @@ function kingStrip(label,my){
   const sp=ORD_SPAN[label];let o,i,a,b;
   if(sp){o=KING_ORDER.find(x=>x.c===sp[0]);a=o.list.findIndex(k=>k.n===sp[1]);b=o.list.findIndex(k=>k.n===sp[2])}
   else{o=KING_ORDER.find(x=>ORD_ROW[x.c]&&x.list.some(k=>k.l===label));if(!o)return "";a=b=o.list.findIndex(k=>k.l===label)}
-  const N=ORD_N[o.c]||o.list.map((k,j)=>j+1),rows=ORD_ROW[o.c];
-  const body=rows.map(([y,t],r)=>{const end=rows[r+1]?rows[r+1][0]:9999;let h="";
-    o.list.forEach((k,j)=>{if(k.f<y||k.f>=end)return;if(h||j)h+=h?(N[j]-N[j-1]>1?`<span class="sp">…</span><wbr>`:ORD_SP):"";h+=nmTag(k.n,j>=a&&j<=b,k.l===my)});
-    return `${t?`<i>${t}</i>`:`<i></i>`}<span>${h.trim()}</span>`}).join("");
-  const k=o.list[a];
-  return `<div class="ord"><div class="ordh">${o.c} 왕 순서 <em>${sp?`${esc(sp[1])}~${esc(sp[2])} 때`:`${N[a]}대 ${esc(k.n.replace(/\(\d+대\)/,""))} · ${reignTxt(k)}`}${ORD_N[o.c]?" · … 생략":""}</em></div><div class="ordr">${body}</div></div>`;
+  const N=ORD_N[o.c]||o.list.map((k,j)=>j+1),rows=ORD_ROW[o.c],rowOf=k=>{let r=0;rows.forEach((x,i)=>{if(k.f>=x[0])r=i});return r},rowNm=r=>rows[r][1].replace(/\(.*|까지/g,"")||o.c;
+  const k=o.list[a],head=`<div class="ordh">${o.c} 왕 순서 <em>${sp?`${esc(sp[1])}~${esc(sp[2])} 때`:`${N[a]}대 ${esc(k.n.replace(/\(\d+대\)/,""))} · ${reignTxt(k)}`}${ORD_N[o.c]?" · 주요 왕만":""}</em></div>`;
+  if(sp&&b-a>6){   // 왕이 많은 긴 시기는 시기끼리 늘어놓는다
+    const E=o.c==="조선"?[["조선 전기","태조","선조"],["조선 후기","광해군","철종"],["개항기","고종","순종"]]:[["상대","내물 마립간","진덕 여왕"],["중대","무열왕","혜공왕"],["하대","선덕왕","경순왕"]];
+    const it=E.map(([n,x,y])=>({top:`${o.list.find(z=>z.n===x).f}~${o.list.find(z=>z.n===y).t}`,t:n,sub:`${x}~${y}`,me:x===sp[1]}));
+    return `<div class="ord">${head}${hBar(it,segOf(E.map(x=>x[0]),ROWCOL))}</div>`;
+  }
+  const d=sp?1:window.innerWidth>=700?3:2,s=Math.max(0,a-d),L=o.list.slice(s,b+d+1),R=L.map(rowOf);
+  const kw1=x=>{const n=LNOTE[x.l];return n?n[1].split(" · ")[0].replace(/\([^)]*\)/g,"").trim():""};
+  const it=L.map((x,i)=>({top:reignTxt(x),t:x.n.replace(/\(\d+대\)/,""),sub:kw1(x),me:s+i>=a&&s+i<=b,my:x.l===my}));
+  const far=my&&!L.some(x=>x.l===my)&&o.list.find(x=>x.l===my);
+  return `<div class="ord">${head}${hBar(it,segOf(R.map(rowNm),R.map(r=>ROWCOL[r%5])))}${far?`<div class="htls"><b>고른 답</b> ${esc(far.n)} · ${N[o.list.indexOf(far)]}대 · ${reignTxt(far)}</div>`:""}</div>`;
 }
 const SK_SET=new Set(Object.values(window.EVENT_SKELETONS||{}).flat(2));
 // 카드·키워드가 언제 일인지 (tools/when.js)
@@ -8918,12 +8926,20 @@ function timeBar(L,me,label){
   const n=L.length,mi=me?L.indexOf(me):0,per=e=>{let k=e.k||(e===me?label:"");if(k==="일제 강점기 전반")k=e.y<1919?"일제 무단":e.y<1931?"일제 문화":"일제 민족";
     const b=BAR.find(b=>k.startsWith(b[0]))||["","","#8d8778"];return BAR.find(x=>x[1]===b[1])||b};
   const seg=[];L.forEach((e,i)=>{const p=per(e),w=(i===0?1:.5)+(i===n-1?1:.5);const s=seg[seg.length-1];if(s&&s.p===p)s.w+=w;else seg.push({p,w})});
-  return `<div class="htl" style="grid-template-columns:repeat(${n+1},minmax(0,1fr))">${L.map((e,i)=>`<div class="e ${(i-mi)%2?"dn":"up"}${e===me?" me":""}" style="grid-column:${i+1}/span 2"><b>${e.y}${e.m?"."+Math.floor(e.m):""}</b><span>${esc(e.t)}</span></div>`).join("")}<div class="bar">${seg.map(s=>`<i style="flex:${s.w} 1 0;background:${s.p[2]}">${s.p[1]}</i>`).join("")}</div></div>`;
+  return hBar(L.map((e,i)=>({top:e.y+(e.m?"."+Math.floor(e.m):""),t:e.t,me:e===me})),seg.map(s=>[s.p[1],s.p[2],s.w]));
 }
+// 가로 막대: items=[{top 위 작은 글자, t 이름, sub 아래 작은 글자, me 정답, my 고른 답}], seg=[[이름, 색, 폭]]
+function hBar(items,seg){
+  const n=items.length,mi=Math.max(0,items.findIndex(x=>x.me));
+  return `<div class="htl" style="grid-template-columns:repeat(${n+1},minmax(0,1fr))">${items.map((x,i)=>`<div class="e ${(i-mi)%2?"dn":"up"}${x.me?" me":""}${x.my?" pk":""}" style="grid-column:${i+1}/span 2">${x.top?`<b>${esc(x.top)}</b>`:""}<span>${esc(x.t)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:""}</div>`).join("")}<div class="bar">${seg.map(s=>`<i style="flex:${s[2]} 1 0;background:${s[1]}">${esc(s[0])}</i>`).join("")}</div></div>`;
+}
+// 이웃한 칸이 같은 구간이면 막대를 잇는다
+function segOf(names,cols){const n=names.length,o=[];names.forEach((x,i)=>{const w=(i===0?1:.5)+(i===n-1?1:.5),s=o[o.length-1];if(s&&s[0]===x)s[2]+=w;else o.push([x,cols[i],w])});return o}
+const ROWCOL=["#5b8c2a","#2f7fb5","#c07a12","#8c2f3f","#5a5f9c"];
 function orderBox(c,picked){
   const l=c.king,my=picked&&picked!==l?picked:null;
   if(WHEN_RANGE[l])return eventStrip(c,my);
-  for(const [t,L,f] of ORD_OLD){const m=f(l);if(m){const p=my&&f(my);return `<div class="ord"><div class="ordh">${t} 순서</div><div>${L.map(n=>nmTag(n,m.includes(n),p&&p.includes(n))).join(ORD_SP)}</div></div>`}}
+  for(const [t,L,f] of ORD_OLD){const m=f(l);if(m){const p=my&&f(my);const u=n=>n.replace(/\(건국\)/,"");return `<div class="ord"><div class="ordh">${t} 순서</div>${hBar(L.map(n=>{const g=u(n).match(/^([^(]+)(?:\((.+)\))?$/);return {t:g[1],sub:g[2]||"",me:m.includes(n),my:p&&p.includes(n)}}),t==="고조선"?segOf(L.map((n,i)=>i<3?"고조선":"위만 조선"),L.map((n,i)=>ROWCOL[i<3?0:1])):segOf(L,["#8d8778","#5b8c2a","#c07a12","#5a5f9c","#2f7fb5"]).map(s=>[s[0].replace(/ 시대|\(.*/g,""),s[1],s[2]]))}</div>`}}
   return kingStrip(l,my);
 }
 
@@ -8965,7 +8981,13 @@ function makeRand(){
   }
   return null;
 }
-function kingPools(){return KING_ORDER.filter(o=>(!T.countries.size||T.countries.has(o.c)))}
+// 구간만 고르고 나라는 안 골랐으면 그 구간에 재위한 왕만 쓴다
+const kingG=(c,k)=>c==="고구려"||c==="백제"?1:c==="신라"?(k.f<654?1:2):c==="발해"?2:c==="고려"?3:c==="조선"?(k.f<1608?4:k.f<1863?5:6):8;
+function kingPools(){
+  if(T.countries.size)return KING_ORDER.filter(o=>T.countries.has(o.c));
+  if(!T.groups.size||T.kind==="kbetween")return KING_ORDER;
+  return KING_ORDER.map(o=>({c:o.c,full:o.full,list:o.list.filter(k=>T.groups.has(kingG(o.c,k)))})).filter(o=>o.list.length>1);
+}
 // 왕 순서 맞추기: 한 나라에서 가까운 왕 6명 범위 안의 4명을 섞어 내고, 먼저 즉위한 왕부터 누르게 한다
 function makeOrder(){
   const ps=kingPools().filter(o=>o.list.length>=4);if(!ps.length)return null;
@@ -8998,6 +9020,10 @@ const PERIODS=[
 ].map(([n,f,t,g])=>({n,f,t,g}));
 const rint=n=>Math.floor(Math.random()*n);
 const groupsSel=()=>T.groups.size?[...T.groups]:Object.keys(GROUPS).map(Number);
+// 앞뒤를 확실히 가릴 수 있는 두 사건인지(같은 해인데 달을 모르면 안 됨)
+const clear=(a,b)=>a.y!==b.y||(a.m>0&&b.m>0&&a.v!==b.v);
+// 두 보기의 간격 한도(년). 구간마다 사건이 촘촘한 정도가 달라 따로 둔다
+const GAP={1:60,2:50,3:35,4:25,5:30,6:5,7:7,8:9};
 // 사이 사건: A → ? → C. 보기 = 사이에 있는 사건 1개 + A 앞·C 뒤의 가까운 사건 3개(사이에 드는 다른 사건은 보기에 넣지 않음)
 function makeBetween(){
   const gs=groupsSel();
@@ -9005,8 +9031,8 @@ function makeBetween(){
     const g=gs[rint(gs.length)],ev=EVENTS.filter(e=>e.g===g).sort((x,y)=>x.v-y.v);if(ev.length<6)continue;
     const mids=ev.map((e,i)=>i).filter(i=>i>0&&i<ev.length-1&&!T.usedT.has(evKey(ev[i])));if(!mids.length)continue;
     const b=ev.indexOf(pickWeighted(mids.map(i=>ev[i]))),a=Math.max(0,b-1-(Math.random()<0.4?1:0)),c=Math.min(ev.length-1,b+1+(Math.random()<0.4?1:0));
-    const A=ev[a],B=ev[b],C=ev[c];if(A.v===B.v||B.v===C.v)continue;
-    const out=ev.map((e,i)=>({e,i})).filter(x=>(x.i<a||x.i>c)&&x.e.v!==A.v&&x.e.v!==C.v)
+    const A=ev[a],B=ev[b],C=ev[c];if(!clear(A,B)||!clear(B,C)||!clear(A,C))continue;
+    const out=ev.map((e,i)=>({e,i})).filter(x=>(x.i<a||x.i>c)&&clear(x.e,A)&&clear(x.e,C))
       .map(x=>({e:x.e,d:Math.min(Math.abs(x.i-a),Math.abs(x.i-c))+Math.random()*1.5})).sort((x,y)=>x.d-y.d).slice(0,3).map(x=>x.e);
     if(out.length<3)continue;
     T.usedT.add(evKey(B));
@@ -9016,7 +9042,7 @@ function makeBetween(){
 }
 // 사이 왕: 왕 A → ? → 왕 C (삼국·통일 신라·발해는 주요 왕 목록이라 '사이에 재위한 왕' 중 하나를 묻는 것으로 맞다)
 function makeKBetween(){
-  const ps=kingPools().filter(o=>o.list.length>=5);if(!ps.length)return null;
+  const ps=kingPools().filter(o=>o.list.length>=5);if(!ps.length)return T.kind==="mix"?makeBetween()||makeFirst():null;
   for(let t=0;t<40;t++){
     const o=ps[rint(ps.length)],L=o.list,b=1+rint(L.length-2),a=Math.max(0,b-1-(Math.random()<0.3?1:0)),c=Math.min(L.length-1,b+1+(Math.random()<0.3?1:0));
     const out=L.map((k,i)=>({k,i})).filter(x=>x.i<a||x.i>c).map(x=>({k:x.k,d:Math.min(Math.abs(x.i-a),Math.abs(x.i-c))+Math.random()*1.5})).sort((x,y)=>x.d-y.d).slice(0,3).map(x=>x.k);
@@ -9027,16 +9053,20 @@ function makeKBetween(){
 }
 // 무엇이 먼저: 사건 2개 / 같은 나라 왕 2명 / 시기 2개 중 하나
 function makeFirst(){
-  const gs=groupsSel(),r=Math.random();
-  if(r<0.4){for(let t=0;t<40;t++){const g=gs[rint(gs.length)],ev=EVENTS.filter(e=>e.g===g).sort((x,y)=>x.v-y.v);if(ev.length<3)continue;
-      const i=rint(ev.length),j=i+(Math.random()<0.5?-1:1)*(1+rint(5));if(j<0||j>=ev.length||ev[i].v===ev[j].v)continue;
-      const X=ev[i],Y=ev[j];return {type:"first",what:"ev",q:"먼저 일어난 사건은?",items:shuffle([X,Y]).map(e=>({t:e.t,when:evYr(e),v:e.v,k:e.k}))}}}
-  if(r<0.7){const ps=kingPools();const o=ps[rint(ps.length)],L=o.list;const i=rint(L.length),j=i+(Math.random()<0.5?-1:1)*(1+rint(3));
-    if(j>=0&&j<L.length){const pre=o.c==="대한민국 정부"?"":o.c+" ";return {type:"first",what:"king",q:"먼저 즉위한 왕(정부)은?",items:shuffle([L[i],L[j]]).map(k=>({t:pre+k.n,when:reignTxt(k),v:k.f,k:kingKw(k)}))}}}
-  for(let t=0;t<40;t++){const P=PERIODS.filter(p=>gs.some(g=>Math.abs(p.g-g)<=1));if(P.length<2)break;
-    const X=P[rint(P.length)],Y=P[rint(P.length)];if(X===Y||X.f===Y.f||Math.abs(X.g-Y.g)>1)continue;
-    return {type:"first",what:"period",q:"먼저 시작된 시기는?",items:shuffle([X,Y]).map(p=>({t:p.n,when:`${ryear(p.f)}~${ryear(p.t)}`,v:p.f,k:""}))}}
-  return makeBetween();
+  const gs=groupsSel(),r=Math.random(),fresh=(a,b)=>{const k="1st|"+[a,b].sort().join("|");if(T.usedT.has(k))return false;T.usedT.add(k);return true};
+  const evQ=()=>{for(let t=0;t<120;t++){const g=gs[rint(gs.length)],ev=EVENTS.filter(e=>e.g===g).sort((x,y)=>x.v-y.v);if(ev.length<3)continue;
+      const X=pickWeighted(ev),i=ev.indexOf(X),j=i+(Math.random()<0.5?-1:1)*(1+rint(3));if(j<0||j>=ev.length)continue;
+      const Y=ev[j];if(!clear(X,Y)||Math.abs(X.y-Y.y)>GAP[g]||!fresh(X.t,Y.t))continue;
+      return {type:"first",what:"ev",g,q:"먼저 일어난 사건은?",items:shuffle([X,Y]).map(e=>({t:e.t,when:evYr(e),v:e.v,k:e.k}))}}return null};
+  if(r>=0.6&&r<0.85){const ps=kingPools();for(let t=0;t<40&&ps.length;t++){const o=ps[rint(ps.length)],L=o.list,i=rint(L.length),j=i+(Math.random()<0.5?-1:1)*(1+rint(2));
+    if(j<0||j>=L.length||L[i].f===L[j].f||Math.abs(L[i].f-L[j].f)>120||!fresh(o.c+L[i].n,o.c+L[j].n))continue;const pre=o.c==="대한민국 정부"?"":o.c+" ";
+    return {type:"first",what:"king",q:"먼저 즉위한 왕(정부)은?",items:shuffle([L[i],L[j]]).map(k=>({t:pre+k.n,when:reignTxt(k),v:k.f,k:kingKw(k)}))}}}
+  // 시기: 고른 구간 안에서, 시작한 차례가 바로 옆이거나 하나 건너인 것끼리만
+  if(r>=0.85){const P=PERIODS.filter(p=>p.f>-200&&gs.includes(p.g)).sort((a,b)=>a.f-b.f);
+    for(let t=0;t<40&&P.length>1;t++){const i=rint(P.length),j=i+1+rint(2);if(j>=P.length)continue;const X=P[i],Y=P[j];
+      if(Math.abs(X.g-Y.g)>1||X.f===Y.f||Y.f-X.f>(X.g===1?130:X.g<4?100:45)||!fresh(X.n,Y.n))continue;
+      return {type:"first",what:"period",q:"먼저 시작된 시기는?",items:shuffle([X,Y]).map(p=>({t:p.n,when:`${ryear(p.f)}~${ryear(p.t)}`,v:p.f,k:""}))}}}
+  return evQ()||makeBetween();
 }
 function makeSimple(){const k=T.kind==="mix"?["between","kbetween","first"][rint(3)]:T.kind;return k==="between"?makeBetween():k==="kbetween"?makeKBetween():makeFirst()}
 const SIMPLE=new Set(["between","kbetween","first"]);
@@ -9086,7 +9116,7 @@ function renderTL(){
   let html=`<details class="panel setup" id="tset" ${T.setOpen?"open":""}><summary>문제 고르기 <span class="sum">${esc(tsum)}</span></summary><div class="body">
     <div class="row"><span class="lbl">종류</span>${TL_KINDS.map(([k,t])=>`<button class="chip ${T.kind===k?"on":""}" data-tk="${k}">${t}</button>`).join("")}</div>
     ${T.kind!=="kbetween"?`<div class="row" style="margin-top:8px"><span class="lbl">구간</span><button class="chip ${T.groups.size===0?"on":""}" data-g="*">전체</button>${Object.entries(GROUPS).map(([k,n])=>`<button class="chip ${T.groups.has(+k)?"on":""}" data-g="${k}">${n}</button>`).join("")}</div>`:""}
-    ${T.kind==="kbetween"||T.kind==="mix"?`<div class="row" style="margin-top:8px"><span class="lbl">나라(왕)</span><button class="chip ${T.countries.size===0?"on":""}" data-co="*">전체</button>${KING_ORDER.map(o=>`<button class="chip ${T.countries.has(o.c)?"on":""}" data-co="${o.c}">${o.c}</button>`).join("")}</div>`:""}
+    ${T.kind==="kbetween"||T.kind==="mix"?`<div class="row" style="margin-top:8px"><span class="lbl">나라(왕)</span><button class="chip ${T.countries.size===0?"on":""}" data-co="*">${T.kind==="mix"&&T.groups.size?"구간에 맞게":"전체"}</button>${KING_ORDER.map(o=>`<button class="chip ${T.countries.has(o.c)?"on":""}" data-co="${o.c}">${o.c}</button>`).join("")}</div>`:""}
     <div class="row" style="margin-top:8px">${sizeChips(T.size,"tsize")}<span class="lbl" style="margin-left:12px">앞뒤 연도</span><button class="chip ${T.showYear?"on":""}" id="yr">${T.showYear?"보이기":"숨기기"}</button></div>
     <div class="lbl" style="margin-top:6px">${{mix:"아래 세 가지를 섞어서 냅니다.",between:"사건 A와 C 사이에 일어난 일을 4개 중에서 고릅니다.",kbetween:"왕(정부) A와 C 사이에 재위한 것을 4개 중에서 고릅니다.",first:"사건·왕·시기(무신 집권기, 원 간섭기 등) 2개 중 먼저인 것을 고릅니다."}[T.kind]} 틀린 사건은 다음에 더 자주 나옵니다.</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="tgo">${T.started?"새 세트 시작":"시작"}</button></div></div></details>`;
