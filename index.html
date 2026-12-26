@@ -62,8 +62,16 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
 .opt:disabled{cursor:default}
 .result{margin-top:12px;border-radius:10px;padding:12px 14px;font-size:15px}
-.result.ok{background:var(--ok-bg);border:1px solid #b6dcc7}
-.result.bad{background:var(--bad-bg);border:1px solid #efc0ba}
+.result.ok{background:#c4ead2;border:2px solid var(--ok)}
+.result.bad{background:#fbcbc4;border:2px solid var(--bad)}
+.result.ok>.big:before{content:"✓ ";color:var(--ok)}
+.result.bad>.big:before{content:"✕ ";color:var(--bad)}
+/* 다음 버튼은 화면 아래에 붙어 있고 맞음·틀림 색을 따른다 */
+.result~.actions{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:4}
+.result.ok~.actions .nextbtn{background:var(--ok)}
+.result.bad~.actions .nextbtn{background:var(--bad)}
+.result.ok~.actions .nextbtn:before{content:"맞음 · "}
+.result.bad~.actions .nextbtn:before{content:"틀림 · "}
 .big{font-size:20px;font-weight:700;margin:2px 0 4px}
 .arrow{color:var(--muted);margin:0 5px;font-weight:400}
 .path{font-size:14px;color:#3b3a36}
@@ -101,8 +109,16 @@ mark{background:var(--mark);padding:0 2px;border-radius:3px}
 .ord .sp{color:#b9b2a0;margin:0 3px}.ord .nm{white-space:nowrap}
 .ord b.me{font-weight:800;color:var(--ink);background:var(--mark);border-radius:4px;padding:0 4px}
 .ord .my{color:var(--bad);text-decoration:underline;text-underline-offset:3px}
-.ordt{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:13.5px;line-height:1.5;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);word-break:keep-all}
-.ordt .y{color:var(--accent);font-weight:600;text-align:right;white-space:nowrap}.ordt .same{font-size:12.5px;color:var(--muted)}
+.htl{display:grid;margin-top:7px;padding-top:6px;border-top:1px dashed var(--line);word-break:keep-all;text-align:center;font-size:13px;line-height:1.35}
+.htl .e{position:relative;padding:0 3px;min-width:0;overflow-wrap:anywhere}.htl .e b{display:block;font-size:12px;color:var(--accent)}
+.htl .up{grid-row:1;align-self:end;padding-bottom:13px}.htl .dn{grid-row:3;padding-top:13px}
+.htl .e:after{content:"";position:absolute;left:50%;width:2px;height:10px;background:#8d8778;margin-left:-1px}
+.htl .up:after{bottom:0}.htl .dn:after{top:0}
+.htl .e.me span{font-weight:800;color:var(--ink);background:var(--mark);border-radius:4px;padding:1px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.htl .e.me:after{width:4px;margin-left:-2px;background:var(--bad)}
+.htl .bar{grid-row:2;grid-column:1/-1;display:flex;height:22px;border-radius:4px;overflow:hidden;color:#fff;font-size:11.5px;font-weight:700;line-height:22px}
+.htl .bar i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;min-width:0}
+.htls{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.45;word-break:keep-all}
 /* 기출 문제 풀기 */
 img.xq{display:block;width:100%;max-width:640px;height:auto;margin:4px auto 8px;border-radius:6px;background:#fff}
 .xopts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -201,6 +217,7 @@ details>summary .cnt{margin-left:auto;font-size:12px;color:var(--muted);font-wei
   .ev{padding:3px 0;font-size:14.5px}.ev:before{top:10px}
   .slot{padding:7px 10px;margin:2px 0;font-size:14px}
   .tabbar .in{height:54px}
+  .result~.actions{bottom:calc(60px + env(safe-area-inset-bottom))}
   .tabbar button{font-size:10.5px;gap:1px;padding:4px 0}
   .tabbar button svg{width:20px;height:20px}
   .tabbar .fab{width:48px;height:48px;margin-top:-16px;border-width:4px}
@@ -8501,7 +8518,7 @@ function renderQuiz(){
         html+=`<div class="result ${ok?"ok":"bad"}"><div class="big">${ok?"정답 ":"정답은 "}${esc(head)}${sec}</div>${Q.ag?agLine(Q.ag):""}${Q.dk?`<div class="note"><b>모르겠음</b> — 틀린 것으로 기록했습니다.</div>`:""}
           ${c.kind?`<div class="path">${badge(c.era)} ${c.ev?`${esc(c.ev[0])} <span class="arrow">·</span> `:""}${esc(c.king)} <span class="arrow">·</span>${esc((LNOTE[c.king]||[""])[0])}</div>${c.kind==="R"&&!ok&&!Q.dk?`<div class="note">고른 것: ${esc(Q.picked)} → ${esc(Q.kq.own[Q.picked])}</div>`:""}
             ${exBox(c)}`
-            :`<div class="path">${badge(c.era)} ${whoPath(c)}${c.ev&&!c.who.startsWith(c.king)?` <span class="arrow">·</span> ${esc(c.king)}`:""}</div><div class="note">${esc(cleanNote(c.note))}</div>${exBox(c)}`}${pairedClue(c)}<details class="moreinfo"><summary>왕 순서 · 전후 사건 · 핵심어</summary>${orderBox(c,Q.dk||c.ev?null:Q.kq?Q.kq.own[Q.picked]:Q.picked)}${kwBox(c.king,c.kind==="R"?Q.ans:c.kw)}${c.kind?`<div class="kwhide"><button class="linkbtn" id="kwhide">이 키워드 빼기</button></div>`:""}</details></div>
+            :`<div class="path">${badge(c.era)} ${whoPath(c)}${c.ev&&!c.who.startsWith(c.king)?` <span class="arrow">·</span> ${esc(c.king)}`:""}</div><div class="note">${esc(cleanNote(c.note))}</div>${exBox(c)}`}${pairedClue(c)}<div class="moreinfo">${orderBox(c,Q.dk||c.ev?null:Q.kq?Q.kq.own[Q.picked]:Q.picked)}${kwBox(c.king,c.kind==="R"?Q.ans:c.kw)}${c.kind?`<div class="kwhide"><button class="linkbtn" id="kwhide">이 키워드 빼기</button></div>`:""}</div></div>
           <div class="actions"><button class="btn nextbtn" id="next">다음 ▶</button></div>`;
       }
       html+=`<div class="keys">단축키: ${Q.hide?"Space 보기 열기 · ":""}1~${Q.opts.length} 선택 · 5 모르겠음 · Enter 다음</div></div>`;
@@ -8547,7 +8564,10 @@ function askInline(btn,msg,yes,fn){
 }
 function keepInView(top,bottom){
   const t=top&&$(top);if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:"start"});
-  const b=bottom&&$(bottom);if(b&&b.getBoundingClientRect().bottom>window.innerHeight-80)b.scrollIntoView({block:"nearest"});
+  // 해설이 길면 맞음·틀림 줄이 화면 위로 밀려나지 않을 만큼만 내린다(다음 버튼은 아래에 붙어 있음)
+  const b=bottom&&$(bottom),r=b&&$("#qp .result");if(!r)return;
+  const over=r.getBoundingClientRect().bottom+b.offsetHeight+20-(window.innerHeight-80);
+  if(over>0)window.scrollBy(0,Math.min(over,r.getBoundingClientRect().top-8));
 }
 function pickQuiz(i){
   if(!Q.cur||Q.answered||!Q.shown||i>=Q.opts.length)return;
@@ -8857,32 +8877,48 @@ function kingStrip(label,my){
 const SK_SET=new Set(Object.values(window.EVENT_SKELETONS||{}).flat(2));
 // 카드·키워드가 언제 일인지 (tools/when.js)
 function whenCard(c){
-  if(!c.kind)return whenOf(c.src,c.who,c.text,c.note,c.king);
-  if(c.kind&&c.ev)return null;
+  const ev=c.ev&&evWhen(c);
+  if(!c.kind)return whenOf(c.src,c.who,c.text,c.note,c.king)||ev;
+  if(ev)return ev;
   if(c.kind!=="K"||!WHEN_RANGE[c.king])return null;
   const k=whenOf("K",c.kw,"","",c.king)||whenAlias(c.kw,c.king);if(k)return k;
   const p=t=>t.replace(/[⟦⟧]/g,""),s=c.auto&&CARDS.find(x=>x.src===c.csrc&&x.king===c.king&&p(x.text).includes(c.kw));
   return s?whenOf(s.src,s.who,s.text,s.note,s.king):null;
+}
+// 사건 문제인데 카드 글에서 날짜를 못 찾으면 사건 이름과 연도로 정한다
+function evWhen(c){
+  const [n,kind]=c.ev,y=evYear(c.ev);if(kind==="활동")return null;
+  const a=whenAlias(n,c.king);if(a)return a;
+  const k=compact(n.replace(/\([^)]*\)/g,"")),e=EVENTS.find(e=>e.y===y&&(compact(e.t).includes(k)||k.includes(compact(e.t))));
+  return e?[e.y,e.m,e.t]:[y,0,n];
 }
 function eventStrip(c,my){
   const label=c.king,rg=WHEN_RANGE[label];if(!rg)return "";
   const st=PERIOD_STRIP.find(([n,L])=>L.some(x=>x[2]===label))||(label==="일제 강점기 전반"?PERIOD_STRIP[1]:null);
   const cur=st&&st[1].find(x=>x[2]===label);
   const head=st?`<div class="ordh">${st[0]} 순서${cur?` <em>${esc(cur[0])} · ${cur[1]}</em>`:""}</div><div>${st[1].map(x=>nmTag(x[0],x[2]===label,x[2]===my)).join(ORD_SP)}</div>`:`<div class="ordh">앞뒤 사건</div>`;
-  const w=whenCard(c),yr=e=>e.y+(e.m?"."+Math.floor(e.m):"");let h="";
-  const row=(e,me)=>`<span class="y">${yr(e)}</span><span>${me?`<b class="me">${esc(e.t)}</b>`:esc(e.t)}</span>`;
+  const w=whenCard(c);let same=[],L,me=null;
   if(w){
-    const me=EVENTS.find(e=>e.y===w[0]&&e.t===w[2])||{y:w[0],m:w[1],t:w[2],v:w[0]+w[1]/100},near=EVENTS.filter(e=>e!==me&&e.t!==me.t).sort((a,b)=>a.v-b.v);
-    const same=near.filter(e=>e.y===me.y&&(!e.m||!me.m)),rest=near.filter(e=>!same.includes(e));   // 달을 모르면 같은 해 사건의 앞뒤를 정하지 않는다
-    h=rest.filter(e=>e.v<me.v).slice(-2).map(e=>row(e)).join("")+row(me,1)
-      +(same.length?`<span class="y same">같은 해</span><span class="same">${same.map(e=>esc(e.t)+(e.m?`(${Math.floor(e.m)}월)`:"")).join(" · ")}</span>`:"")
-      +rest.filter(e=>e.v>me.v).slice(0,2).map(e=>row(e)).join("");
+    me=EVENTS.find(e=>e.y===w[0]&&e.t===w[2])||{y:w[0],m:w[1],t:w[2],v:w[0]+w[1]/100};
+    const cm=compact(me.t),dup=e=>e.y===me.y&&(compact(e.t).includes(cm)||cm.includes(compact(e.t)));   // 같은 일을 다른 말로 적은 것은 뺀다
+    const near=EVENTS.filter(e=>e!==me&&e.t!==me.t&&!dup(e)).sort((a,b)=>a.v-b.v);
+    same=near.filter(e=>e.y===me.y&&(!e.m||!me.m));const rest=near.filter(e=>!same.includes(e));   // 달을 모르면 같은 해 사건의 앞뒤를 정하지 않는다
+    L=[...rest.filter(e=>e.v<me.v).slice(-2),me,...rest.filter(e=>e.v>me.v).slice(0,2)];
   }else{
-    let L=EVENTS.filter(e=>e.y>=rg[0]&&e.y<=rg[1]&&(label==="일제 강점기 전반"||!st||e.k.includes(label))).sort((a,b)=>a.v-b.v);
-    if(L.length>8){const keep=new Set(L.filter(e=>SK_SET.has(e.t)));for(let i=0;keep.size<8&&i<8;i++)keep.add(L[Math.round(i*(L.length-1)/7)]);L=L.filter(e=>keep.has(e)).slice(0,10)}
-    h=L.map(e=>row(e)).join("");if(h)h=`<span class="y same"></span><span class="same">이 시기의 주요 사건</span>`+h;
+    L=EVENTS.filter(e=>e.y>=rg[0]&&e.y<=rg[1]&&(label==="일제 강점기 전반"||!st||e.k.includes(label))).sort((a,b)=>a.v-b.v);
+    if(L.length>5){const sk=L.filter(e=>SK_SET.has(e.t)),P=sk.length>=5?sk:L;L=[0,1,2,3,4].map(i=>P[Math.round(i*(P.length-1)/4)])}
   }
-  return `<div class="ord">${head}${h?`<div class="ordt">${h}</div>`:""}</div>`;
+  return `<div class="ord">${head}${L.length?(w?"":`<div class="htls">이 시기의 주요 사건</div>`)+timeBar(L,me,label):""}${same.length?`<div class="htls"><b>같은 해</b> ${same.map(e=>esc(e.t)+(e.m?`(${Math.floor(e.m)}월)`:"")).join(" · ")}</div>`:""}</div>`;
+}
+// 가로 연표: 사건을 막대 위·아래로 번갈아 적는다. 간격은 실제 연도 차이와 상관없이 고르다
+const BAR=[["조선 철종","철종","#7d8a94"],["광복","민족 말살","#8c2f3f"],["장면 내각","허정·장면","#8a7a1f"],["조선 고종(흥선 대원군 집권기)","흥선 대원군","#5b8c2a"],["조선 고종","고종 친정","#c07a12"],["대한제국","대한 제국","#2f7fb5"],
+ ["일제 무단","무단 통치","#7a4a8c"],["일제 문화","문화 통치","#b5652f"],["일제 민족","민족 말살","#8c2f3f"],
+ ["미 군정기","미 군정","#6b675e"],["이승만","이승만","#2b6a7a"],["허정","허정·장면","#8a7a1f"],["박정희","박정희","#3f6b3a"],["최규하","최규하·신군부","#7a4a3a"],["전두환","전두환","#8c2f3f"],["노태우","노태우","#5a5f9c"],["김영삼","김영삼","#2f7fb5"],["김대중","김대중","#4c8a5b"],["노무현","노무현","#a8720f"],["이명박","이명박","#2b4a7a"],["박근혜","박근혜","#9a4a5b"],["문재인","문재인","#2f7a8c"]];
+function timeBar(L,me,label){
+  const n=L.length,mi=me?L.indexOf(me):0,per=e=>{let k=e.k||(e===me?label:"");if(k==="일제 강점기 전반")k=e.y<1919?"일제 무단":e.y<1931?"일제 문화":"일제 민족";
+    const b=BAR.find(b=>k.startsWith(b[0]))||["","","#8d8778"];return BAR.find(x=>x[1]===b[1])||b};
+  const seg=[];L.forEach((e,i)=>{const p=per(e),w=(i===0?1:.5)+(i===n-1?1:.5);const s=seg[seg.length-1];if(s&&s.p===p)s.w+=w;else seg.push({p,w})});
+  return `<div class="htl" style="grid-template-columns:repeat(${n+1},minmax(0,1fr))">${L.map((e,i)=>`<div class="e ${(i-mi)%2?"dn":"up"}${e===me?" me":""}" style="grid-column:${i+1}/span 2"><b>${e.y}${e.m?"."+Math.floor(e.m):""}</b><span>${esc(e.t)}</span></div>`).join("")}<div class="bar">${seg.map(s=>`<i style="flex:${s.w} 1 0;background:${s.p[2]}">${s.p[1]}</i>`).join("")}</div></div>`;
 }
 function orderBox(c,picked){
   const l=c.king,my=picked&&picked!==l?picked:null;
